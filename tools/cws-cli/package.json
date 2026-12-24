@@ -1,0 +1,9 @@
+{
+  "name": "@crunchwebservices/cws-cli",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "cws-cli": "./index.mjs"
+  }
+}

@@ -1,0 +1,271 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Download, File, HardDrive, Loader2, Plus, Trash2, Upload } from 'lucide-react';
+import { useConsoleData } from '@/hooks/useConsoleData';
+import ResourceActionsMenu from '@/components/ResourceActionsMenu';
+
+interface BucketObject {
+  key: string;
+  bucket_id: string;
+  size_bytes: number;
+  content_type: string;
+  uploaded_at: string;
+}
+
+export default function StoragePage() {
+  const { resources, refresh } = useConsoleData(5000);
+  const [name, setName] = useState('');
+  const [tier, setTier] = useState<'standard' | 'archive'>('standard');
+  const [creating, setCreating] = useState(false);
+  const [selectedBucketId, setSelectedBucketId] = useState<string>('');
+  const [objects, setObjects] = useState<BucketObject[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const buckets = resources.filter((r) => r.kind === 'storage');
+
+  useEffect(() => {
+    if (!selectedBucketId && buckets.length > 0) {
+      setSelectedBucketId(buckets[0].id);
+    }
+  }, [buckets, selectedBucketId]);
+
+  const loadObjects = async (bucketId: string) => {
+    if (!bucketId) { setObjects([]); return; }
+    const res = await fetch(`/api/storage/objects?bucket_id=${encodeURIComponent(bucketId)}`, { cache: 'no-store' });
+    const data = await res.json().catch(() => ({ objects: [] }));
+    if (res.ok && Array.isArray(data.objects)) setObjects(data.objects);
+  };
+
+  useEffect(() => {
+    void loadObjects(selectedBucketId);
+  }, [selectedBucketId]);
+
+  const create = async () => {
+    setCreating(true);
+    setMessage(null);
+    try {
+      const res = await fetch('/api/storage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, tier }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setMessage({ ok: false, text: json.error || `Bucket creation failed (${res.status})` });
+      } else {
+        setMessage({ ok: true, text: `Bucket "${json.resource.name}" created in CWS S3 Object Storage Core.` });
+        setSelectedBucketId(json.resource.id);
+        setName('');
+        await refresh();
+      }
+    } catch {
+      setMessage({ ok: false, text: 'Network error — could not reach the storage API.' });
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const remove = async (id: string, bucketName: string) => {
+    if (!confirm(`Delete bucket "${bucketName}"? Objects inside are permanently removed.`)) return;
+    try {
+      const res = await fetch(`/api/storage?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (res.ok) {
+        if (selectedBucketId === id) setSelectedBucketId('');
+        await refresh();
+      }
+    } catch {
+      setMessage({ ok: false, text: 'Could not delete the bucket.' });
+    }
+  };
+
+  const uploadFile = async (file: File) => {
+    if (!selectedBucketId) return;
+    setUploading(true);
+    setMessage(null);
+    try {
+      const form = new FormData();
+      form.append('bucket_id', selectedBucketId);
+      form.append('file', file);
+      const res = await fetch('/api/storage/objects', { method: 'POST', body: form });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || 'Upload failed.');
+      setMessage({ ok: true, text: `Uploaded "${json.object.key}".` });
+      await loadObjects(selectedBucketId);
+    } catch (err) {
+      setMessage({ ok: false, text: err instanceof Error ? err.message : 'Upload failed.' });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const deleteObj = async (key: string) => {
+    await fetch(`/api/storage/objects?bucket_id=${encodeURIComponent(selectedBucketId)}&key=${encodeURIComponent(key)}`, { method: 'DELETE' });
+    await loadObjects(selectedBucketId);
+  };
+
+  return (
+    <div className="p-6 lg:p-8">
+      <header className="mb-8">
+        <h1 className="text-2xl font-bold tracking-tight text-white">S3 Object &amp; Block Storage</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          CWS S3 Object Storage Core · Provision buckets, upload/download objects, and manage archive snapshots.
+        </p>
+      </header>
+
+      <div className="grid gap-6 lg:grid-cols-5">
+        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-6 lg:col-span-2">
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">Bucket name</label>
+          <div className="flex items-center rounded-lg border border-white/10 bg-white/5 focus-within:border-cyan-400/50">
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="my-assets"
+              className="w-full bg-transparent px-3 py-2.5 text-sm text-white placeholder:text-slate-600 focus:outline-none"
+            />
+            <span className="pr-3 text-[11px] text-slate-600">.cws.storage</span>
+          </div>
+
+          <label className="mb-1.5 mt-4 block text-xs font-semibold uppercase tracking-wider text-slate-500">Storage class</label>
+          <div className="grid gap-2">
+            {([
+              { key: 'standard', label: 'Standard', price: '10 GB Free', desc: 'Frequently accessed data' },
+              { key: 'archive', label: 'Archive', price: '₹2.10/GB-mo', desc: 'Infrequently accessed snapshots' },
+            ] as const).map((t) => (
+              <button
+                key={t.key}
+                onClick={() => setTier(t.key)}
+                className={`flex items-center justify-between rounded-lg border px-3.5 py-2.5 text-left transition-colors ${
+                  tier === t.key
+                    ? 'border-cyan-400/60 bg-cyan-400/10'
+                    : 'border-white/10 hover:border-white/25'
+                }`}
+              >
+                <span>
+                  <span className="block text-sm font-medium text-slate-200">{t.label}</span>
+                  <span className="block text-[12px] text-slate-500">{t.desc}</span>
+                </span>
+                <span className="font-mono text-[12px] text-emerald-400">{t.price}</span>
+              </button>
+            ))}
+          </div>
+
+          <button
+            onClick={create}
+            disabled={creating || !name.trim()}
+            className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-cyan-400 to-sky-400 py-3 text-sm font-semibold text-[#04121a] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+            {creating ? 'Creating…' : 'Create bucket'}
+          </button>
+
+          {message && (
+            <p className={`mt-3 rounded-lg border px-3 py-2 text-[13px] ${
+              message.ok
+                ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300'
+                : 'border-amber-400/30 bg-amber-400/10 text-amber-200'
+            }`}>
+              {message.text}
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-6 lg:col-span-3">
+          <div>
+            <h2 className="mb-3 text-lg font-semibold text-white">Your buckets</h2>
+            <div className="space-y-3">
+              {buckets.length === 0 && (
+                <div className="rounded-xl border border-white/10 p-10 text-center text-slate-500">
+                  No buckets yet — create your first one on the left.
+                </div>
+              )}
+              {buckets.map((b) => (
+                <div
+                  key={b.id}
+                  onClick={() => setSelectedBucketId(b.id)}
+                  className={`flex cursor-pointer items-center gap-4 rounded-xl border p-4 transition-colors ${
+                    selectedBucketId === b.id
+                      ? 'border-cyan-400/50 bg-cyan-400/[0.06]'
+                      : 'border-white/10 bg-white/[0.03] hover:border-cyan-400/30'
+                  }`}
+                >
+                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-400/20 to-violet-500/20">
+                    <HardDrive className="h-5 w-5 text-cyan-300" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-semibold text-white">{b.name}</div>
+                    <div className="truncate text-[12px] text-slate-500">{b.status_detail || b.size}</div>
+                  </div>
+                  <span className="hidden rounded-full bg-emerald-400/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300 sm:block">
+                    {b.size}
+                  </span>
+                  <div onClick={(e) => e.stopPropagation()}>
+                    <ResourceActionsMenu resource={b} onChanged={() => void refresh()} />
+                  </div>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); void remove(b.id, b.name); }}
+                    className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-red-400/10 hover:text-red-400"
+                    title="Delete bucket"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {selectedBucketId && (
+            <div className="rounded-xl border border-white/10 bg-white/[0.025] p-5">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-white">Bucket Objects</h3>
+                  <p className="text-xs text-slate-500">Upload, download, or delete objects (up to 5 MB each)</p>
+                </div>
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-cyan-400/40 bg-cyan-400/10 px-3.5 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-400/20">
+                  {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+                  {uploading ? 'Uploading…' : 'Upload file'}
+                  <input
+                    type="file"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void uploadFile(f);
+                      e.currentTarget.value = '';
+                    }}
+                  />
+                </label>
+              </div>
+              <div className="divide-y divide-white/5 rounded-lg border border-white/10">
+                {objects.length === 0 && (
+                  <p className="px-4 py-6 text-center text-xs text-slate-500">Bucket is empty. Upload a file to test S3 object operations.</p>
+                )}
+                {objects.map((obj) => (
+                  <div key={obj.key} className="flex items-center gap-3 px-4 py-2.5 text-xs">
+                    <File className="h-4 w-4 shrink-0 text-cyan-300" />
+                    <span className="min-w-0 flex-1 truncate font-mono text-slate-200">{obj.key}</span>
+                    <span className="text-slate-500">{(obj.size_bytes / 1024).toFixed(1)} KB</span>
+                    <a
+                      href={`/api/storage/objects?bucket_id=${encodeURIComponent(selectedBucketId)}&key=${encodeURIComponent(obj.key)}`}
+                      className="rounded p-1.5 text-slate-400 hover:bg-white/10 hover:text-cyan-300"
+                      title="Download"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                    </a>
+                    <button
+                      onClick={() => void deleteObj(obj.key)}
+                      className="rounded p-1.5 text-slate-500 hover:bg-red-400/10 hover:text-red-300"
+                      title="Delete object"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
