@@ -1,8 +1,14 @@
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDownCircle, ArrowUpCircle, FileText, Globe2, Loader2, ShieldCheck, Wallet } from 'lucide-react';
+import {
+  ArrowDownCircle,
+  ArrowUpCircle,
+  FileText,
+  Loader2,
+  ShieldCheck,
+  Wallet,
+} from 'lucide-react';
 import Script from 'next/script';
 import { useConsoleData } from '@/hooks/useConsoleData';
 import type { Transaction } from '@/lib/types';
@@ -17,7 +23,10 @@ interface RazorpayCheckoutResponse {
 
 interface RazorpayCheckout {
   open(): void;
-  on(event: 'payment.failed', handler: (response: { error?: { description?: string } }) => void): void;
+  on(
+    event: 'payment.failed',
+    handler: (response: { error?: { description?: string } }) => void
+  ): void;
 }
 
 interface RazorpayCheckoutOptions {
@@ -41,7 +50,9 @@ interface RazorpayCheckoutOptions {
 
 declare global {
   interface Window {
-    Razorpay?: new (options: RazorpayCheckoutOptions) => RazorpayCheckout;
+    Razorpay?: new (
+      options: RazorpayCheckoutOptions
+    ) => RazorpayCheckout;
   }
 }
 
@@ -65,11 +76,13 @@ function escapeHtml(value: string) {
 }
 
 export default function BillingPage() {
-  const { wallet, resources, transactions, refresh } = useConsoleData(5000);
+  const { wallet, resources, transactions, refresh } =
+    useConsoleData(5000);
 
   const [tab, setTab] = useState<DepositTab>('india');
   const [amount, setAmount] = useState('1000');
-  const [paymentMethod, setPaymentMethod] = useState<'upi' | 'neft_rtgs'>('upi');
+  const [paymentMethod, setPaymentMethod] =
+    useState<'upi' | 'neft_rtgs'>('upi');
   const [utr, setUtr] = useState('');
   const [company, setCompany] = useState('');
   const [companyAddress, setCompanyAddress] = useState('');
@@ -79,10 +92,14 @@ export default function BillingPage() {
   const [razorpayReady, setRazorpayReady] = useState(false);
   const [razorpayBusy, setRazorpayBusy] = useState(false);
   const [meteringBusy, setMeteringBusy] = useState(false);
-  const [balanceOverride, setBalanceOverride] = useState<number | null>(null);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const [depositRequests, setDepositRequests] = useState<DepositRequest[]>([]);
-  const [optimisticDeposits, setOptimisticDeposits] = useState<Transaction[]>([]);
+  const [balanceOverride, setBalanceOverride] =
+    useState<number | null>(null);
+  const [message, setMessage] =
+    useState<{ ok: boolean; text: string } | null>(null);
+  const [depositRequests, setDepositRequests] =
+    useState<DepositRequest[]>([]);
+  const [optimisticDeposits, setOptimisticDeposits] =
+    useState<Transaction[]>([]);
 
   const monthlyBurn = useMemo(
     () =>
@@ -97,30 +114,41 @@ export default function BillingPage() {
               resource.kind === 'cache'
             )
         )
-        .reduce((sum, resource) => sum + resource.hourly_rate * 730, 0),
+        .reduce(
+          (sum, resource) =>
+            sum + resource.hourly_rate * 730,
+          0
+        ),
     [resources]
   );
 
   const balance = balanceOverride ?? wallet?.balance ?? 0;
 
   useEffect(() => {
-    if (wallet && balanceOverride !== null && Number(wallet.balance) === balanceOverride) {
+    if (
+      wallet &&
+      balanceOverride !== null &&
+      Number(wallet.balance) === balanceOverride
+    ) {
       setBalanceOverride(null);
     }
   }, [wallet, balanceOverride]);
 
   const loadDepositRequests = async () => {
-    const response = await fetch('/api/wallet/deposit-intent', {
-      cache: 'no-store',
-    });
+    const response = await fetch(
+      '/api/wallet/deposit-intent',
+      { cache: 'no-store' }
+    );
 
     const result = await response.json();
 
     if (!response.ok) {
-      throw new Error(result.error || 'Could not load transfer submissions.');
+      throw new Error(
+        result.error || 'Could not load deposit requests.'
+      );
     }
 
-    setDepositRequests(result.requests);
+    setDepositRequests(result.requests || []);
   };
 
   useEffect(() => {
@@ -130,41 +158,63 @@ export default function BillingPage() {
         text:
           error instanceof Error
             ? error.message
-            : 'Could not load transfer submissions.',
+            : 'Could not load deposit requests.',
       })
     );
   }, []);
 
   const submitDeposit = async () => {
+    const depositAmount = Number(amount);
+
+    if (!Number.isFinite(depositAmount) || depositAmount < 10) {
+      setMessage({
+        ok: false,
+        text: 'Minimum bank transfer deposit is ₹10.',
+      });
+      return;
+    }
+
+    if (!utr.trim()) {
+      setMessage({
+        ok: false,
+        text: 'Enter your bank transaction reference / UTR.',
+      });
+      return;
+    }
+
     setSubmitting(true);
     setMessage(null);
 
     try {
-      const response = await fetch('/api/wallet/deposit-intent', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          amount: Number(amount),
-          payment_method: paymentMethod,
-          utr,
-        }),
-      });
+      const response = await fetch(
+        '/api/wallet/deposit-intent',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            amount: depositAmount,
+            payment_method: paymentMethod,
+            utr,
+          }),
+        }
+      );
 
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.error || 'Could not submit deposit.');
+        throw new Error(
+          result.error || 'Could not submit deposit.'
+        );
       }
 
       setMessage({
         ok: true,
-        text: `Payment reference submitted for review · request ${result.request.id}. Funds are credited after verification.`,
+        text: `Payment reference submitted for review. Request ${result.request.id}. Funds are credited after verification.`,
       });
 
       setUtr('');
-
       await refresh();
       await loadDepositRequests();
     } catch (error) {
@@ -181,10 +231,20 @@ export default function BillingPage() {
   };
 
   const depositViaRazorpay = async () => {
+    const depositAmount = Number(razorpayAmount);
+
+    if (!Number.isFinite(depositAmount) || depositAmount < 10) {
+      setMessage({
+        ok: false,
+        text: 'Minimum Razorpay deposit is ₹10.',
+      });
+      return;
+    }
+
     if (!window.Razorpay) {
       setMessage({
         ok: false,
-        text: 'Razorpay checkout is still loading. Please try again shortly.',
+        text: 'Razorpay checkout is loading. Try again shortly.',
       });
       return;
     }
@@ -193,21 +253,24 @@ export default function BillingPage() {
     setMessage(null);
 
     try {
-      const orderResponse = await fetch('/api/payment/razorpay-order', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          amount: Number(razorpayAmount),
-        }),
-      });
+      const orderResponse = await fetch(
+        '/api/payment/razorpay-order',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            amount: depositAmount,
+          }),
+        }
+      );
 
       const order = await orderResponse.json();
 
       if (!orderResponse.ok) {
         throw new Error(
-          order.error || 'Could not create a Razorpay order.'
+          order.error || 'Could not create Razorpay order.'
         );
       }
 
@@ -219,8 +282,6 @@ export default function BillingPage() {
         description: 'Prepaid wallet deposit',
         order_id: order.order_id,
 
-        // Hide deprecated UPI Collect / manual VPA entry.
-        // Keep supported UPI Intent and QR options available.
         config: {
           display: {
             hide: [
@@ -241,10 +302,7 @@ export default function BillingPage() {
                 headers: {
                   'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({
-                  ...payment,
-                  current_balance: balance,
-                }),
+                body: JSON.stringify(payment),
               }
             );
 
@@ -253,7 +311,7 @@ export default function BillingPage() {
             if (!verifyResponse.ok) {
               throw new Error(
                 result.error ||
-                  'Could not verify the Razorpay payment.'
+                  'Could not verify Razorpay payment.'
               );
             }
 
@@ -262,7 +320,7 @@ export default function BillingPage() {
               !Number.isFinite(Number(result.newBalance))
             ) {
               throw new Error(
-                'Razorpay payment verification returned an invalid wallet balance.'
+                'Payment verification did not return a valid wallet balance.'
               );
             }
 
@@ -277,7 +335,8 @@ export default function BillingPage() {
                 type: 'deposit',
                 status: 'completed',
                 amount: depositedAmount,
-                description: `Razorpay wallet deposit (${payment.razorpay_payment_id})`,
+                description:
+                  `Razorpay wallet deposit (${payment.razorpay_payment_id})`,
                 balance_after: newBalance,
                 created_at: new Date().toISOString(),
               },
@@ -296,7 +355,7 @@ export default function BillingPage() {
               text:
                 error instanceof Error
                   ? error.message
-                  : 'Could not verify the Razorpay payment.',
+                  : 'Could not verify Razorpay payment.',
             });
           } finally {
             setRazorpayBusy(false);
@@ -346,7 +405,7 @@ export default function BillingPage() {
 
       if (!response.ok) {
         throw new Error(
-          result.error || 'Could not run the hourly metering cycle.'
+          result.error || 'Could not run metering cycle.'
         );
       }
 
@@ -355,8 +414,8 @@ export default function BillingPage() {
       setMessage({
         ok: true,
         text: result.already_processed
-          ? 'This UTC hour has already been metered; no duplicate charge was applied.'
-          : `Hourly metering completed · ${result.resource_count} resources · ₹${Number(result.amount).toFixed(2)} charged.`,
+          ? 'This UTC hour has already been metered.'
+          : `Metering completed · ${result.resource_count} resources · ₹${Number(result.amount).toFixed(2)} charged.`,
       });
 
       await refresh();
@@ -366,7 +425,7 @@ export default function BillingPage() {
         text:
           error instanceof Error
             ? error.message
-            : 'Could not run the hourly metering cycle.',
+            : 'Could not run metering cycle.',
       });
     } finally {
       setMeteringBusy(false);
@@ -383,25 +442,28 @@ export default function BillingPage() {
     if (!invoiceWindow) {
       setMessage({
         ok: false,
-        text: 'Allow pop-ups to generate the proforma invoice.',
+        text: 'Allow pop-ups to generate invoice.',
       });
       return;
     }
 
     try {
-      const response = await fetch('/api/wallet/deposit-intent', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          amount: Number(amount),
-          payment_method: 'wire_invoice',
-          company_name: company,
-          billing_address: companyAddress,
-          tax_id: taxId,
-        }),
-      });
+      const response = await fetch(
+        '/api/wallet/deposit-intent',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            amount: Number(amount),
+            payment_method: 'wire_invoice',
+            company_name: company,
+            billing_address: companyAddress,
+            tax_id: taxId,
+          }),
+        }
+      );
 
       const result = await response.json();
 
@@ -417,7 +479,7 @@ export default function BillingPage() {
 
       setMessage({
         ok: true,
-        text: `Wire invoice request ${result.request.id} saved. Funds are credited only after payment verification.`,
+        text: `Invoice request ${result.request.id} saved.`,
       });
 
       const safeCompany = escapeHtml(
@@ -480,34 +542,26 @@ export default function BillingPage() {
             CrunchWebServices · Request ${invoiceId} ·
             Not a tax invoice or payment receipt
           </p>
-
           <div class="row">
             <strong>Bill to</strong>
             <span>${safeCompany}</span>
           </div>
-
           <div class="row">
             <strong>Address</strong>
             <span>${safeAddress}</span>
           </div>
-
           <div class="row">
             <strong>Tax registration</strong>
             <span>${safeTaxId}</span>
           </div>
-
           <div class="row">
             <strong>Wallet deposit estimate</strong>
             <span>USD ${safeAmount}</span>
           </div>
-
           <p class="muted">
-            This proforma is an estimate only. No funds are transferred
-            or credited by generating this document.
-            Contact CrunchWebServices enterprise billing for verified
-            ACH instructions and final tax documentation.
+            This proforma is an estimate only. No funds are
+            transferred or credited by generating this document.
           </p>
-
           <button onclick="window.print()">Print / save PDF</button>
         </body>
         </html>
@@ -527,6 +581,11 @@ export default function BillingPage() {
     }
   };
 
+  const allTransactions = [
+    ...optimisticDeposits,
+    ...(transactions || []),
+  ];
+
   return (
     <div className="p-6 lg:p-8">
       <Script
@@ -542,24 +601,34 @@ export default function BillingPage() {
         </h1>
 
         <p className="mt-1 text-sm text-slate-400">
-          Prepaid wallet · 0% CrunchWebServices deposit fee ·
-          bank charges may apply
+          Prepaid wallet · 0% platform deposit fee · bank charges may apply
         </p>
       </header>
+
+      {message && (
+        <div
+          role="alert"
+          className={`mb-6 rounded-xl border p-4 text-sm ${
+            message.ok
+              ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200'
+              : 'border-red-400/30 bg-red-400/10 text-red-200'
+          }`}
+        >
+          {message.text}
+        </div>
+      )}
 
       <section className="mb-8 grid gap-4 md:grid-cols-3">
         <div className="rounded-xl border border-cyan-400/20 bg-cyan-400/[0.04] p-5">
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
             Wallet balance · INR
           </p>
-
           <p className="mt-2 text-3xl font-bold text-white">
-            ₹{balance.toFixed(2)}
+            ₹{Number(balance).toFixed(2)}
           </p>
-
           <p className="mt-1 text-xs text-slate-500">
             {monthlyBurn
-              ? `About ${(balance / (monthlyBurn / 730)).toFixed(0)} hours at current usage`
+              ? `About ${Math.floor(balance / (monthlyBurn / 730))} hours at current usage`
               : 'No billable resources running'}
           </p>
         </div>
@@ -568,13 +637,11 @@ export default function BillingPage() {
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
             Projected monthly usage
           </p>
-
           <p className="mt-2 text-3xl font-bold text-slate-100">
             ₹{monthlyBurn.toFixed(2)}
           </p>
-
           <p className="mt-1 text-xs text-slate-500">
-            Estimate from current running hourly resources
+            Estimate from running hourly resources
           </p>
         </div>
 
@@ -582,28 +649,24 @@ export default function BillingPage() {
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
             Prepaid metering
           </p>
-
           <p className="mt-2 flex items-center gap-2 text-lg font-semibold text-emerald-300">
             <ShieldCheck className="h-5 w-5" />
             Enabled
           </p>
-
           <p className="mt-1 text-xs text-slate-500">
-            Compute and AI usage are metered; GB storage/CDN usage telemetry is not configured
+            Compute and AI usage · Storage/CDN telemetry pending
           </p>
-
           <button
             type="button"
             onClick={runMeteringCycle}
             disabled={meteringBusy}
-            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-cyan-300/30 px-3 py-2.5 text-sm font-semibold text-cyan-200 hover:bg-cyan-300/10 disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-cyan-300/30 px-3 py-2.5 text-sm font-semibold text-cyan-200 hover:bg-cyan-300/10 disabled:opacity-50"
           >
             {meteringBusy ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
               <ArrowUpCircle className="h-4 w-4" />
             )}
-
             Run Hourly Metering Cycle
           </button>
         </div>
@@ -612,51 +675,46 @@ export default function BillingPage() {
       <section className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">
         <div className="border-b border-white/10 p-5">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-300">
-            Deposit funds · 0% platform fee
+            Deposit funds
           </p>
-
           <h2 className="mt-1 text-xl font-semibold text-white">
-            Choose your payment region
+            Choose your payment method
           </h2>
         </div>
 
-        <div
-          role="tablist"
-          aria-label="Deposit region"
-          className="flex gap-2 border-b border-white/10 px-5 pt-4"
-        >
-          {([
-            { id: 'india', label: 'India · UPI / NEFT / RTGS' },
-            { id: 'global', label: 'USA & global enterprises' },
-          ] as const).map((item) => (
-            <button
-              key={item.id}
-              role="tab"
-              aria-selected={tab === item.id}
-              onClick={() => {
-                setTab(item.id);
-                setMessage(null);
-              }}
-              className={`rounded-t-lg border border-b-0 px-4 py-2.5 text-sm font-medium ${
-                tab === item.id
-                  ? 'border-cyan-400/40 bg-cyan-400/10 text-cyan-200'
-                  : 'border-transparent text-slate-400 hover:text-white'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
+        <div className="flex gap-2 border-b border-white/10 px-5 pt-4">
+          <button
+            type="button"
+            onClick={() => setTab('india')}
+            className={`rounded-t-lg border px-4 py-2.5 text-sm ${
+              tab === 'india'
+                ? 'border-cyan-400/40 bg-cyan-400/10 text-cyan-200'
+                : 'border-transparent text-slate-400'
+            }`}
+          >
+            India · UPI / NEFT
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('global')}
+            className={`rounded-t-lg border px-4 py-2.5 text-sm ${
+              tab === 'global'
+                ? 'border-cyan-400/40 bg-cyan-400/10 text-cyan-200'
+                : 'border-transparent text-slate-400'
+            }`}
+          >
+            Global Enterprise
+          </button>
         </div>
 
         {tab === 'india' ? (
           <div className="grid gap-8 p-5 lg:grid-cols-2 lg:p-7">
             <div className="space-y-4">
               <h3 className="text-base font-semibold text-white">
-                Instant online deposit
+                Instant online deposit · Razorpay
               </h3>
-
-              <p className="text-sm leading-relaxed text-slate-400">
-                Add funds securely with UPI, cards, or net banking through Razorpay.
+              <p className="text-sm text-slate-400">
+                Pay with supported UPI apps, cards or net banking through Razorpay Checkout.
               </p>
 
               <div className="flex flex-wrap gap-2">
@@ -668,27 +726,8 @@ export default function BillingPage() {
                     className={`rounded-lg border px-3 py-2 text-sm ${
                       razorpayAmount === preset
                         ? 'border-cyan-300/50 bg-cyan-300/10 text-cyan-200'
-                        : 'border-white/10 text-slate-300 hover:border-white/25'
+                        : 'border-white/10 text-slate-300'
                     }`}
                   >
                     ₹{Number(preset).toLocaleString('en-IN')}
-                  </button>
-                ))}
-              </div>
-
-              <label className="block text-xs font-medium text-slate-400">
-                Deposit amount (INR)
-
-                <input
-                  type="number"
-                  min={10}
-                  max={100000}
-                  step="0.01"
-                  value={razorpayAmount}
-                  onChange={(event) => setRazorpayAmount(event.target.value)}
-                  className="mt-1.5 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white"
-                />
-              </label>
-
-              <button
-                onClick={deposit
+                  
