@@ -76,6 +76,9 @@ export async function requireAuthenticatedUser(req?: Request, requiredScope?: st
   }
 
   if (!isClerkConfigured()) {
+    if (process.env.NODE_ENV === 'production') {
+      return { response: { error: 'Authentication provider is not configured. Protected console actions are disabled.', status: 503 } };
+    }
     const userId = 'cws_workspace';
     await ensureProfileAndWallet(supabase, userId, 'workspace@crunchwebservices.local', 'CrunchWebServices Workspace');
     return { supabase, userId, email: 'workspace@crunchwebservices.local', fullName: 'CrunchWebServices Workspace' };
