@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requirePositiveWallet } from '@/lib/apiWallet';
-import { insertResourceResilient, recordUsageResilient } from '@/lib/consoleDb';
+import { insertResourceResilient } from '@/lib/consoleDb';
 
 interface LaunchBody {
   name?: string;
@@ -80,7 +80,7 @@ export async function POST(req: Request) {
       const json = await res.json().catch(() => ({}));
       if (res.ok && json?.id) {
         externalId = String(json.id);
-        detail = `${detail} · provider accepted launch; verify actual state`; 
+        detail = `${detail} · provider accepted launch; pending status sync`; 
         providerStatus = 'running';
       } else {
         console.error('E2E Networks provisioning failed.', { status: res.status, provider: 'e2e' });
@@ -103,21 +103,10 @@ export async function POST(req: Request) {
     region,
     size,
     hourly_rate: hourly,
-    status: testMode ? 'paused' : providerStatus,
+    status: 'paused',
     status_detail: detail,
     external_id: externalId,
   });
-
-  if (!testMode && hourly > 0) {
-    await recordUsageResilient(authGate.supabase, authGate.userId, {
-      amount: hourly,
-      description: `Launch ${name} (${size}) — first hour`,
-      service: type === 'gpu' ? 'gpu' : 'compute',
-      quantity: 1,
-      unit: 'hour',
-      resource_id: resource.id,
-    });
-  }
 
   return NextResponse.json({ resource }, { status: 201 });
 }
