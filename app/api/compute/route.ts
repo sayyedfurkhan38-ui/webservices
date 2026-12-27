@@ -50,3 +50,41 @@ export async function POST(req: Request) {
   await recordUsageResilient(supabase, authGate.userId, { amount: 0, description: `Instance ${name} provision request; hourly billing starts after provider status is active.`, service: type, quantity: 0, unit: 'hour', resource_id: resource.id });
   return NextResponse.json({ resource, provider_resource_id: providerId, provider_status: provider.status || 'create_accepted' }, { status: 201 });
 }
+
+
+export async function GET(req: Request) {
+  const authGate = await requirePositiveWallet(req, 'compute:read');
+  if ('response' in authGate) return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
+  const supabase = getServiceRoleClient();
+  if (!supabase) return NextResponse.json({ error: 'Resource database unavailable.' }, { status: 503 });
+  const { data, error } = await supabase.from('resources')
+    .select('id,name,kind,region,size,hourly_rate,status,status_detail,external_id,created_at')
+    .eq('user_id', authGate.userId).in('kind', ['compute','gpu']).order('created_at',{ascending:false});
+  if (error) return NextResponse.json({ error: 'Could not list compute instances.' }, { status: 503 });
+  return NextResponse.json({ instances: data || [] });
+}
+
+export async function DELETE(req: Request) {
+  const authGate = await requirePositiveWallet(req, 'compute:delete');
+  if ('response' in authGate) return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
+  const supabase = getServiceRoleClient();
+  if (!supabase) return NextResponse.json({ error: 'Resource database unavailable.' }, { status: 503 });
+  const id = new URL(req.url).searchParams.get('id');
+  if (!id) return NextResponse.json({ error: 'Missing resource id.' }, { status: 400 });
+  const { data: resource, error } = await supabase.from('resources').select('id,user_id,kind,external_id')
+    .eq('id',id).eq('user_id',authGate.userId).maybeSingle();
+  if (error || !resource || !['compute','gpu'].includes(resource.kind)) return NextResponse.json({ error: 'Compute resource not found.' }, { status: 404 });
+  if (!resource.external_id) return NextResponse.json({ error: 'No provider instance ID; refusing local-only deletion.' }, { status: 409 });
+  const token = process.env.E2E_API_TOKEN;
+  if (!token) return NextResponse.json({ error: 'E2E provider credentials missing; resource was not deleted.' }, { status: 503 });
+  let response: Response;
+  try {
+    response = await fetch(`https://api.cloud.e2enetworks.com/v1/instances/${encodeURIComponent(resource.external_id)}`, {
+      method:'DELETE',headers:{Authorization:`Bearer ${token}`},cache:'no-store',signal:AbortSignal.timeout(15000)
+    });
+  } catch { return NextResponse.json({ error: 'E2E deletion request failed; local record retained.' }, { status: 502 }); }
+  if (!response.ok && response.status !== 404) return NextResponse.json({ error: 'E2E rejected deletion; local record retained.',provider_status:response.status }, { status: 502 });
+  const { error: deleteError } = await supabase.from('resources').delete().eq('id',id).eq('user_id',authGate.userId);
+  if (deleteError) return NextResponse.json({ error: 'Provider deleted instance but local record cleanup failed.',provider_deleted:true }, { status: 503 });
+  return NextResponse.json({ success:true,provider_deleted:true });
+}
