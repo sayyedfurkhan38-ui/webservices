@@ -66,7 +66,7 @@ export async function DELETE(req: Request) {
 
   const zone = await getResourceResilient(authGate.supabase, authGate.userId, id);
   if (!zone || zone.kind !== 'cdn') return NextResponse.json({ error: 'Pull zone not found' }, { status: 404 });
-  if (!zone.external_id || !/^\\d+$/.test(zone.external_id)) return NextResponse.json({ error: 'Resource has no verified Bunny provider ID; refusing local-only deletion.' }, { status: 409 });
+  if (!zone.external_id || !/^\d+$/.test(zone.external_id)) return NextResponse.json({ error: 'Resource has no verified Bunny provider ID; refusing local-only deletion.' }, { status: 409 });
   const apiKey = process.env.BUNNY_API_KEY;
   if (!apiKey) return NextResponse.json({ error: 'Bunny CDN provider is not configured. Resource was not deleted.' }, { status: 503 });
 
