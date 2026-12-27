@@ -113,6 +113,9 @@ export async function POST(request: Request) {
       fullName: authGate.fullName,
       email: authGate.email,
     });
+    await authGate.supabase!.from('wallet_deposit_requests')
+      .update({ status: 'approved', utr: paymentId })
+      .eq('reference_id', orderId).eq('user_id', authGate.userId);
     return NextResponse.json({ success: true, newBalance: balance }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     console.error('Captured Razorpay payment could not be credited atomically.', error);
