@@ -83,7 +83,7 @@ export async function POST(req: Request) {
     hourly_rate: hourly,
     status: 'running',
     status_detail: detail,
-    external_id: String((await Promise.resolve(endpoint)).split('.')[0]),
+    external_id: String(created.database_id),
   });
 
   if (!testMode && hourly > 0) {
