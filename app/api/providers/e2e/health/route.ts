@@ -30,8 +30,8 @@ export async function GET(req: Request) {
       service: 'notebook',
       location,
       currency: 'INR',
-      apikey: apiKey!,
-      project_id: projectId!,
+      apikey: apiKey,
+      project_id: projectId,
     }).toString();
 
     const response = await fetch(url, {
@@ -39,21 +39,30 @@ export async function GET(req: Request) {
       cache: 'no-store',
       signal: AbortSignal.timeout(12000),
     });
-    const data = await response.json().catch(() => ({}));
-    const plans = data?.data;
-    const planCount = Array.isArray(plans) ? plans.length :
-      plans && typeof plans === 'object' ? Object.values(plans).reduce((n, v) => n + (Array.isArray(v) ? v.length : 0), 0) : 0;
+    const data: unknown = await response.json().catch(() => ({}));
+    const payload = data && typeof data === 'object' ? data as Record<string, unknown> : {};
+    const plans = payload.data;
+    const planCount = Array.isArray(plans)
+      ? plans.length
+      : plans && typeof plans === 'object'
+        ? Object.values(plans as Record<string, unknown>).reduce<number>(
+            (count, value) => count + (Array.isArray(value) ? value.length : 0), 0)
+        : 0;
+    const providerCode = payload.code;
+    const connected = response.ok && providerCode !== 401 && providerCode !== 403;
 
     return NextResponse.json({
       provider: 'E2E TIR',
       configured: true,
-      connected: response.ok && data?.code !== 401 && data?.code !== 403,
+      connected,
       httpStatus: response.status,
       projectId,
       location,
       planCount,
-      message: response.ok ? 'TIR API responded. This check does not launch or charge for a VM.' : 'TIR rejected the API request. Verify token permissions, project and location.',
-    }, { status: response.ok ? 200 : 502 });
+      message: connected
+        ? 'TIR API responded. This check does not launch or charge for a VM.'
+        : 'TIR rejected the API request. Verify token permissions, project and location.',
+    }, { status: connected ? 200 : 502 });
   } catch {
     return NextResponse.json({
       provider: 'E2E TIR',
