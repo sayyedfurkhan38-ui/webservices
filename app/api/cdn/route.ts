@@ -1,111 +1,82 @@
 import { NextResponse } from 'next/server';
-import { randomUUID } from 'crypto';
 import { requireAuthenticatedUser, requirePositiveWallet } from '@/lib/apiWallet';
-import {
-  deleteResourceResilient,
-  getResourceResilient,
-  insertResourceResilient,
-} from '@/lib/consoleDb';
+import { deleteResourceResilient, getResourceResilient, insertResourceResilient } from '@/lib/consoleDb';
 
-interface CdnBody {
-  name?: string;
-  origin?: string;
-  test_mode?: boolean;
-}
+interface CdnBody { name?: string; origin?: string; test_mode?: boolean; }
 
 function normalizeOrigin(raw: string): string | null {
-  const v = raw.trim();
-  if (!v) return null;
-  const withProto = /^https?:\/\//.test(v) ? v : `https://${v}`;
+  const value = raw.trim();
+  if (!value) return null;
   try {
-    const u = new URL(withProto);
-    if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
-    return u.hostname;
-  } catch {
-    return null;
-  }
+    const url = new URL(/^https?:\\/\\//.test(value) ? value : `https://${value}`);
+    if (!['https:', 'http:'].includes(url.protocol)) return null;
+    return url.hostname;
+  } catch { return null; }
 }
 
 export async function POST(req: Request) {
   let body: CdnBody;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
-  }
+  try { body = await req.json(); }
+  catch { return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 }); }
 
-  const authGate = await requirePositiveWallet(req, 'cdn:write', { allowZero: true });
+  if (body.test_mode) return NextResponse.json({ error: 'Sandbox CDN creation is not a real provider resource. Use provider-backed launch.' }, { status: 400 });
+  const authGate = await requirePositiveWallet(req, 'cdn:write');
   if ('response' in authGate) return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
 
   const name = (body.name || '').trim();
   const origin = normalizeOrigin(body.origin || '');
-  const testMode = Boolean(body.test_mode);
-  if (!/^[a-zA-Z0-9._-]{3,40}$/.test(name)) {
-    return NextResponse.json({ error: 'Pull zone name must be 3-40 valid characters.' }, { status: 400 });
-  }
-  if (!origin) {
-    return NextResponse.json({ error: 'A valid origin hostname is required.' }, { status: 400 });
-  }
+  if (!/^[a-zA-Z0-9._-]{3,40}$/.test(name)) return NextResponse.json({ error: 'Pull zone name must be 3-40 valid characters.' }, { status: 400 });
+  if (!origin) return NextResponse.json({ error: 'A valid origin hostname is required.' }, { status: 400 });
 
   const apiKey = process.env.BUNNY_API_KEY;
-  let externalId = `cws-cdn-${randomUUID().slice(0, 8)}`;
-  let detail = `CWS Edge origin ${origin}${testMode ? ' · sandbox' : ''}`;
+  if (!apiKey) return NextResponse.json({ error: 'Bunny CDN provider is not configured. No resource was created.' }, { status: 503 });
 
-  if (!testMode && apiKey) {
-    try {
-      const res = await fetch('https://api.bunny.net/pullzone', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', AccessKey: apiKey },
-        body: JSON.stringify({ Name: name, OriginUrl: `https://${origin}` }),
-        signal: AbortSignal.timeout(12000),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (res.ok && json?.Id) {
-        externalId = String(json.Id);
-        detail = `CWS Edge origin ${origin} · active`;
-      }
-    } catch {
-      // Keep graceful persistence
-    }
+  let response: Response;
+  try {
+    response = await fetch('https://api.bunny.net/pullzone', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', AccessKey: apiKey },
+      body: JSON.stringify({ Name: name, OriginUrl: `https://${origin}` }),
+      cache: 'no-store', signal: AbortSignal.timeout(15000),
+    });
+  } catch {
+    return NextResponse.json({ error: 'Bunny API request failed. No local resource was recorded.' }, { status: 502 });
+  }
+  const provider = await response.json().catch(() => ({}));
+  if (!response.ok || !provider?.Id) {
+    return NextResponse.json({ error: 'Bunny rejected CDN provisioning.', provider_status: response.status, provider_error: provider?.Message || provider?.ErrorKey || undefined }, { status: 502 });
   }
 
-  const resource = await insertResourceResilient(authGate.supabase, authGate.userId, {
-    name,
-    kind: 'cdn',
-    region: 'global',
-    size: '14 PoPs',
-    hourly_rate: 0,
-    status: 'running',
-    status_detail: detail,
-    external_id: externalId,
-  });
-
-  return NextResponse.json({ resource }, { status: 201 });
+  try {
+    const resource = await insertResourceResilient(authGate.supabase, authGate.userId, {
+      name, kind: 'cdn', region: 'global', size: 'Bunny Pull Zone', hourly_rate: 0,
+      status: 'running', status_detail: `Provider confirmed · origin ${origin}`, external_id: String(provider.Id),
+    });
+    return NextResponse.json({ resource, provider_resource_id: provider.Id }, { status: 201 });
+  } catch {
+    // Provider resource exists but local persistence failed; expose ID for reconciliation, never fake success.
+    return NextResponse.json({ error: 'Bunny created the pull zone, but local database save failed. Reconcile provider resource.', provider_resource_id: provider.Id }, { status: 503 });
+  }
 }
 
 export async function DELETE(req: Request) {
   const authGate = await requireAuthenticatedUser(req, 'cdn:write');
   if ('response' in authGate) return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
-  const { searchParams } = new URL(req.url);
-  const id = searchParams.get('id');
+  const id = new URL(req.url).searchParams.get('id');
   if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 });
 
   const zone = await getResourceResilient(authGate.supabase, authGate.userId, id);
   if (!zone || zone.kind !== 'cdn') return NextResponse.json({ error: 'Pull zone not found' }, { status: 404 });
-
+  if (!zone.external_id || !/^\\d+$/.test(zone.external_id)) return NextResponse.json({ error: 'Resource has no verified Bunny provider ID; refusing local-only deletion.' }, { status: 409 });
   const apiKey = process.env.BUNNY_API_KEY;
-  if (apiKey && zone.external_id && /^\d+$/.test(zone.external_id)) {
-    try {
-      await fetch(`https://api.bunny.net/pullzone/${zone.external_id}`, {
-        method: 'DELETE',
-        headers: { AccessKey: apiKey },
-        signal: AbortSignal.timeout(10000),
-      });
-    } catch {
-      // Remove record cleanly
-    }
-  }
+  if (!apiKey) return NextResponse.json({ error: 'Bunny CDN provider is not configured. Resource was not deleted.' }, { status: 503 });
 
+  let response: Response;
+  try {
+    response = await fetch(`https://api.bunny.net/pullzone/${encodeURIComponent(zone.external_id)}`, {
+      method: 'DELETE', headers: { AccessKey: apiKey }, cache: 'no-store', signal: AbortSignal.timeout(12000),
+    });
+  } catch { return NextResponse.json({ error: 'Bunny delete request failed; local resource retained.' }, { status: 502 }); }
+  if (!response.ok && response.status !== 404) return NextResponse.json({ error: 'Bunny refused deletion; local resource retained.', provider_status: response.status }, { status: 502 });
   await deleteResourceResilient(authGate.supabase, authGate.userId, id);
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, provider_deleted: true });
 }
