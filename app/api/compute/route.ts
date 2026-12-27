@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requirePositiveWallet } from '@/lib/apiWallet';
 import { insertResourceResilient, recordUsageResilient } from '@/lib/consoleDb';
+import { getServiceRoleClient } from '@/lib/apiWallet';
 
 interface LaunchBody { name?: string; type?: 'vm' | 'gpu'; size?: string; region?: string; test_mode?: boolean; }
 const GPU_HOURLY: Record<string, number> = { 'NVIDIA H100 80GB On-Demand': 499, 'NVIDIA H100 80GB Spot': 149, 'NVIDIA L4 24GB': 85, 'H100 80GB': 499, 'A100 80GB': 28, 'L40S 48GB': 12, 'RTX 4090 24GB': 5.5 };
@@ -21,6 +22,8 @@ export async function POST(req: Request) {
   const hourly = (type === 'gpu' ? GPU_HOURLY : VM_HOURLY)[size];
   if (!hourly) return NextResponse.json({ error: 'Unsupported compute plan. No resource was created.' }, { status: 400 });
   if (authGate.wallet.auto_paused || authGate.wallet.balance < hourly) return NextResponse.json({ error: `Insufficient prepaid balance (needs ₹${hourly.toFixed(2)}/hr).` }, { status: 402 });
+  const supabase = getServiceRoleClient();
+  if (!supabase) return NextResponse.json({ error: 'Resource database unavailable; no instance was launched.' }, { status: 503 });
   const e2eToken = process.env.E2E_API_TOKEN;
   if (!e2eToken) return NextResponse.json({ error: 'E2E provider credentials are not configured. No VM/GPU was created.' }, { status: 503 });
 
@@ -33,17 +36,17 @@ export async function POST(req: Request) {
     });
   } catch { return NextResponse.json({ error: 'E2E provisioning request failed. No local resource was recorded.' }, { status: 502 }); }
   const provider = await providerResponse.json().catch(() => ({}));
-  const providerId = provider?.id || provider?.instance_id;
-  if (!providerResponse.ok || !providerId) return NextResponse.json({ error: 'E2E provider did not confirm provisioning.', provider_status: providerResponse.status, provider_error: provider?.message || undefined }, { status: 502 });
+  const providerId = provider?.id || provider?.instance_id || provider?.data?.id || provider?.data?.instance_id;
+  if (!providerResponse.ok || !providerId) return NextResponse.json({ error: 'E2E provider did not confirm provisioning.', provider_status: providerResponse.status, provider_error: provider?.message || provider?.error || undefined }, { status: 502 });
 
   let resource;
   try {
-    resource = await insertResourceResilient(authGate.supabase, authGate.userId, {
+    resource = await insertResourceResilient(supabase, authGate.userId, {
       name, kind: type === 'gpu' ? 'gpu' : 'compute', region, size, hourly_rate: hourly,
-      status: 'running', status_detail: 'Provider accepted create request; verify instance state in provider console.',
+      status: 'provisioning', status_detail: 'Provider accepted create request; instance state awaiting provider status sync.',
       external_id: String(providerId),
     });
   } catch { return NextResponse.json({ error: 'E2E created a resource but local save failed. Reconcile provider instance.', provider_resource_id: providerId }, { status: 503 }); }
-  await recordUsageResilient(authGate.supabase, authGate.userId, { amount: hourly, description: `Launch ${name} (${size}) — first hour`, service: type, quantity: 1, unit: 'hour', resource_id: resource.id });
+  await recordUsageResilient(supabase, authGate.userId, { amount: 0, description: `Instance ${name} provision request; hourly billing starts after provider status is active.`, service: type, quantity: 0, unit: 'hour', resource_id: resource.id });
   return NextResponse.json({ resource, provider_resource_id: providerId, provider_status: provider.status || 'create_accepted' }, { status: 201 });
 }
