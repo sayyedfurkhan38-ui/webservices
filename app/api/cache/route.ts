@@ -49,6 +49,7 @@ export async function POST(req: Request) {
   let endpoint = '';
   let connectionUri = '';
   let detail = '';
+  let databaseId = '';
 
   if (!testMode && apiKey && email) {
     try {
@@ -66,6 +67,7 @@ export async function POST(req: Request) {
       if (!response.ok || typeof created.endpoint !== 'string' || typeof created.password !== 'string' || !created.database_id) return NextResponse.json({ error: 'Upstash did not confirm Redis provisioning. No local resource was saved.', provider_status: response.status, provider_error: created?.error || created?.message }, { status: 502 });
       if (response.ok && typeof created.endpoint === 'string' && typeof created.password === 'string') {
         endpoint = created.endpoint;
+        databaseId = String(created.database_id);
         const username = typeof created.username === 'string' ? created.username : 'default';
         connectionUri = `rediss://${encodeURIComponent(username)}:${encodeURIComponent(created.password)}@${endpoint}:6379`;
         detail = `Upstash provider confirmed · ${endpoint}`;
@@ -83,7 +85,7 @@ export async function POST(req: Request) {
     hourly_rate: hourly,
     status: 'running',
     status_detail: detail,
-    external_id: String(created.database_id),
+    external_id: databaseId,
   });
 
   if (!testMode && hourly > 0) {
