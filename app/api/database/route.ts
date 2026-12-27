@@ -48,8 +48,11 @@ export async function POST(req: Request) {
   }
 
   const apiKey = process.env.NEON_API_KEY;
-  let projectId = `cws-sql-${randomUUID().slice(0, 8)}`;
-  let connectionUri = `postgresql://cws_admin:${randomBytes(12).toString('base64url')}@${name.toLowerCase()}.${region}.db.crunchwebservices.internal/cwsdb?sslmode=require`;
+  let projectId = '';
+  let connectionUri = '';
+  if (!testMode && !apiKey) {
+    return NextResponse.json({ error: 'Real managed database provisioning unavailable: NEON_API_KEY is not configured. Sandbox is available only with test_mode=true.' }, { status: 503 });
+  }
   let detail = engine === 'vector' ? 'CWS Vector DB (pgvector)' : 'CWS Managed SQL · PostgreSQL 16';
 
   if (!testMode && apiKey) {
@@ -82,14 +85,25 @@ export async function POST(req: Request) {
           if (roleRes.ok && roleJson.role?.name && roleJson.role?.password && endpoint?.host) {
             connectionUri = `postgresql://${encodeURIComponent(roleJson.role.name)}:${encodeURIComponent(roleJson.role.password)}@${endpoint.host}/${encodeURIComponent(databaseName)}?sslmode=require`;
             detail = `${detail} · active`;
+          } else {
+            await fetch(`https://console.neon.tech/api/v2/projects/${encodeURIComponent(projectId)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${apiKey}` }, cache: 'no-store' }).catch(() => undefined);
+            return NextResponse.json({ error: 'Neon created a project but failed to return a valid database connection. Project cleanup requested; no resource marked running or charged.' }, { status: 502 });
           }
+        } else {
+          return NextResponse.json({ error: 'Neon project was created but branch details are missing. Provisioning not complete.' }, { status: 502 });
         }
+      } else {
+        console.error('Neon provisioning failed.', { status: createResponse.status });
+        return NextResponse.json({ error: 'Neon could not provision this database. No resource marked running or charged.' }, { status: 502 });
       }
-    } catch {
-      detail = `${detail} · sandbox provisioned`;
+    } catch (error) {
+      console.error('Neon provisioning request failed.', error);
+      return NextResponse.json({ error: 'Neon provider unreachable. No resource marked running or charged.' }, { status: 502 });
     }
   } else {
-    detail = testMode ? `${detail} · sandbox test-launch` : `${detail} · ready`;
+    projectId = `sandbox-db-${randomUUID().slice(0,8)}`;
+    detail = `${detail} · sandbox test-launch`;
+    connectionUri = '';
   }
 
   const resource = await insertResourceResilient(authGate.supabase, authGate.userId, {
@@ -98,7 +112,7 @@ export async function POST(req: Request) {
     region,
     size: engine === 'vector' ? 'Vector DB (pgvector)' : 'Managed PostgreSQL',
     hourly_rate: hourly,
-    status: 'running',
+    status: testMode ? 'paused' : 'running',
     status_detail: detail,
     external_id: projectId,
   });
@@ -114,7 +128,7 @@ export async function POST(req: Request) {
     });
   }
 
-  return NextResponse.json({ resource, connection_uri: connectionUri }, { status: 201 });
+  return NextResponse.json({ resource, ...(connectionUri ? { connection_uri: connectionUri } : {}) }, { status: 201 });
 }
 
 export async function DELETE(req: Request) {
