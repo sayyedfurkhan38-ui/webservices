@@ -64,3 +64,11 @@ export async function DELETE(req: Request) {
   await deleteResourceResilient(authGate.supabase, authGate.userId, id);
   return NextResponse.json({ ok: true, provider_deleted: true });
 }
+
+
+export async function GET(req: Request) {
+  const authGate = await requireAuthenticatedUser(req, 'storage:read');
+  if ('response' in authGate) return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
+  const resources = await listResourcesResilient(authGate.supabase,authGate.userId,{kinds:['storage']});
+  return NextResponse.json({buckets:resources});
+}
