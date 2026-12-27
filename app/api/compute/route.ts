@@ -103,7 +103,7 @@ export async function POST(req: Request) {
     region,
     size,
     hourly_rate: hourly,
-    status: testMode ? 'stopped' : providerStatus,
+    status: testMode ? 'paused' : providerStatus,
     status_detail: detail,
     external_id: externalId,
   });
