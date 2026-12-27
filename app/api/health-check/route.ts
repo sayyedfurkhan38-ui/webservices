@@ -1,77 +1,32 @@
 import { NextResponse } from 'next/server';
 import { getResilientSupabaseClient } from '@/lib/consoleDb';
+import { getR2Credentials, requestR2 } from '@/lib/r2';
 
 export const dynamic = 'force-dynamic';
-
 type CheckStatus = 'operational' | 'unavailable' | 'not_configured';
-
-interface ServiceCheck {
-  id: string;
-  name: string;
-  status: CheckStatus;
+interface ServiceCheck { id: string; name: string; status: CheckStatus; detail?: string; }
+async function probe(id:string,name:string,configured:boolean,run:()=>Promise<Response|{ok:boolean}>):Promise<ServiceCheck>{
+  if(!configured)return{id,name,status:'not_configured',detail:'Credentials/config not set'};
+  try{const result=await run();const ok=result instanceof Response?result.ok:result.ok;return{id,name,status:ok?'operational':'unavailable',detail:result instanceof Response?'Provider HTTP '+result.status:undefined};}
+  catch{return{id,name,status:'unavailable',detail:'Provider request failed or timed out'};}
 }
-
-function serviceState(id: string, name: string, configured: boolean): ServiceCheck {
-  return { id, name, status: configured ? 'operational' : 'not_configured' };
-}
-
-async function probeService(
-  id: string,
-  name: string,
-  configured: boolean,
-  probe: () => Promise<boolean>
-): Promise<ServiceCheck> {
-  if (!configured) return { id, name, status: 'not_configured' };
-  try {
-    return { id, name, status: await probe() ? 'operational' : 'unavailable' };
-  } catch {
-    return { id, name, status: 'unavailable' };
-  }
-}
-
-async function requireOk(url: string, headers: HeadersInit) {
-  const response = await fetch(url, {
-    method: 'GET',
-    headers,
-    cache: 'no-store',
-    signal: AbortSignal.timeout(6000),
-  });
-  return response.ok;
-}
-
-export async function GET() {
-  const bunnyKey = process.env.BUNNY_API_KEY;
-  const openRouterKey = process.env.OPENROUTER_API_KEY;
-  const razorpayKey = process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
-  const razorpaySecret = process.env.RAZORPAY_KEY_SECRET;
-
-  const checks = await Promise.all([
-    serviceState('compute', 'CWS Compute & GPU Fabric', Boolean(process.env.E2E_API_TOKEN)),
-    serviceState('storage', 'CWS S3 Object Storage Core', Boolean(
-      process.env.CLOUDFLARE_R2_ACCESS_KEY || process.env.CLOUDFLARE_R2_ACCESS_KEY_ID
-    )),
-    probeService('cdn', 'CWS Global Edge CDN', Boolean(bunnyKey), async () =>
-      requireOk('https://api.bunny.net/pullzone?page=1&perPage=1', { AccessKey: bunnyKey! })),
-    probeService('ai', 'CWS AI Inference Engine', Boolean(openRouterKey), async () =>
-      requireOk('https://openrouter.ai/api/v1/key', { Authorization: `Bearer ${openRouterKey}` })),
-    serviceState('managed-sql', 'CWS Managed SQL Engine', Boolean(process.env.NEON_API_KEY)),
-    serviceState('managed-cache', 'CWS Managed Cache Engine', Boolean(
-      process.env.UPSTASH_API_KEY || process.env.UPSTASH_REDIS_REST_TOKEN
-    )),
-    serviceState('messaging', 'CWS Enterprise Messaging', Boolean(process.env.RESEND_API_KEY)),
-    probeService('payments', 'CWS Wallet Payments', Boolean(razorpayKey && razorpaySecret), async () =>
-      requireOk('https://api.razorpay.com/v1/orders?count=1', {
-        Authorization: `Basic ${Buffer.from(`${razorpayKey}:${razorpaySecret}`).toString('base64')}`,
-      })),
-    probeService('control-plane', 'CWS Control Plane & DB', Boolean(
-      process.env.NEXT_PUBLIC_SUPABASE_URL && (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
-    ), async () => {
-      const db = getResilientSupabaseClient();
-      if (!db) return false;
-      const { error } = await db.from('profiles').select('id').limit(1);
-      return !error;
-    }),
-  ]);
-
-  return NextResponse.json({ checks }, { headers: { 'Cache-Control': 'no-store' } });
+async function get(url:string,headers:HeadersInit){return fetch(url,{headers,cache:'no-store',signal:AbortSignal.timeout(7000)});}
+export async function GET(){
+ const e2e=process.env.E2E_API_TOKEN,cfAccount=process.env.CLOUDFLARE_ACCOUNT_ID,cfToken=process.env.CLOUDFLARE_API_TOKEN;
+ const r2=getR2Credentials(),bunny=process.env.BUNNY_API_KEY,openrouter=process.env.OPENROUTER_API_KEY;
+ const neon=process.env.NEON_API_KEY,upstash=process.env.UPSTASH_API_KEY,upstashEmail=process.env.UPSTASH_EMAIL;
+ const razorKey=process.env.RAZORPAY_KEY_ID||process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,razorSecret=process.env.RAZORPAY_KEY_SECRET;
+ const resend=process.env.RESEND_API_KEY;
+ const checks=await Promise.all([
+ probe('compute','CWS Compute & GPU Fabric',!!e2e,()=>get('https://api.cloud.e2enetworks.com/v1/instances',{Authorization:'Bearer '+e2e!})),
+ probe('storage','CWS S3 Object Storage Core',!!cfAccount&&(!!r2||!!cfToken),async()=>{if(r2)return requestR2(cfAccount!,r2,'GET');return get('https://api.cloudflare.com/client/v4/accounts/'+cfAccount+'/r2/buckets',{Authorization:'Bearer '+cfToken!});}),
+ probe('cdn','CWS Global Edge CDN',!!bunny,()=>get('https://api.bunny.net/pullzone?page=1&perPage=1',{AccessKey:bunny!})),
+ probe('ai','CWS AI Inference Engine',!!openrouter,()=>get('https://openrouter.ai/api/v1/key',{Authorization:'Bearer '+openrouter!})),
+ probe('managed-sql','CWS Managed SQL Engine',!!neon,()=>get('https://console.neon.tech/api/v2/projects?limit=1',{Authorization:'Bearer '+neon!})),
+ probe('managed-cache','CWS Managed Cache Engine',!!upstash&&!!upstashEmail,()=>get('https://api.upstash.com/v2/redis/databases',{Authorization:'Basic '+Buffer.from(upstashEmail+':'+upstash).toString('base64')})),
+ probe('messaging','CWS Enterprise Messaging',!!resend,()=>get('https://api.resend.com/domains',{Authorization:'Bearer '+resend!})),
+ probe('payments','CWS Wallet Payments',!!razorKey&&!!razorSecret,()=>get('https://api.razorpay.com/v1/orders?count=1',{Authorization:'Basic '+Buffer.from(razorKey+':'+razorSecret).toString('base64')})),
+ probe('control-plane','CWS Control Plane & DB',!!process.env.NEXT_PUBLIC_SUPABASE_URL&&!!process.env.SUPABASE_SERVICE_ROLE_KEY,async()=>{const db=getResilientSupabaseClient();if(!db)return{ok:false};const{error}=await db.from('profiles').select('id').limit(1);return{ok:!error};})
+ ]);
+ return NextResponse.json({checks,checked_at:new Date().toISOString()},{headers:{'Cache-Control':'no-store'}});
 }
