@@ -24,7 +24,7 @@ export async function GET(req: Request) {
   }
 
   try {
-    const url = new URL(`${TIR_BASE}/gpu/plans-and-pricing/list/`);
+    const url = new URL(`${TIR_BASE}/plans-and-pricing/list/`);
     url.searchParams.set('service', 'notebook');
     url.searchParams.set('location', location);
     url.searchParams.set('currency', 'INR');
@@ -46,7 +46,9 @@ export async function GET(req: Request) {
             (count, value) => count + (Array.isArray(value) ? value.length : 0), 0)
         : 0;
     const providerCode = payload.code;
-    const connected = response.ok && providerCode !== 401 && providerCode !== 403;
+    const providerErrors = payload.errors;
+    const connected = response.ok && providerCode !== 401 && providerCode !== 403
+      && !(providerErrors && typeof providerErrors === 'object' && Object.keys(providerErrors).length > 0);
 
     return NextResponse.json({
       provider: 'E2E TIR',
