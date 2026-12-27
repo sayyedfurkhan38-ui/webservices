@@ -7,7 +7,7 @@ create table if not exists private.cws_scheduler_secrets (
 revoke all on schema private from public, anon, authenticated;
 revoke all on table private.cws_scheduler_secrets from public, anon, authenticated;
 insert into private.cws_scheduler_secrets(name,secret_value)
-values('vercel_cron_secret','cws_meter_cron_7Hk4Qp9vZ2mX8rN6sT5dL3aW1yB0fG9cE6uJ4iK8oR2xV5pS7nD3qM1zA9bC6')
+values('vercel_cron_secret','SET_THIS_SECRET_IN_SUPABASE_PRIVATE_TABLE_NOT_GIT')
 on conflict(name) do update set secret_value=excluded.secret_value,updated_at=now();
 
 create or replace function public.cws_trigger_hourly_metering()
