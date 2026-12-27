@@ -43,7 +43,7 @@ export async function POST(req: Request) {
   try {
     resource = await insertResourceResilient(supabase, authGate.userId, {
       name, kind: type === 'gpu' ? 'gpu' : 'compute', region, size, hourly_rate: hourly,
-      status: 'provisioning', status_detail: 'Provider accepted create request; instance state awaiting provider status sync.',
+      status: 'paused', status_detail: 'Provider accepted create request; state not yet confirmed active. Billing remains off.',
       external_id: String(providerId),
     });
   } catch { return NextResponse.json({ error: 'E2E created a resource but local save failed. Reconcile provider instance.', provider_resource_id: providerId }, { status: 503 }); }
@@ -110,7 +110,7 @@ export async function PATCH(req: Request) {
   catch { return NextResponse.json({error:`E2E ${action} request failed.`},{status:502}); }
   const provider=await response.json().catch(()=>({}));
   if (!response.ok) return NextResponse.json({error:`E2E provider rejected ${action}.`,provider_status:response.status,provider_error:provider?.message},{status:502});
-  const {error:updateError}=await supabase.from('resources').update({status:action==='stop'?'paused':'provisioning',status_detail:`Provider accepted ${action}; waiting for status confirmation.`}).eq('id',resource.id).eq('user_id',authGate.userId);
+  const {error:updateError}=await supabase.from('resources').update({status:action==='stop'?'paused':'running',status_detail:`Provider accepted ${action}; waiting for status confirmation.`}).eq('id',resource.id).eq('user_id',authGate.userId);
   if(updateError) return NextResponse.json({error:'Provider accepted lifecycle action but local status sync failed.',provider_accepted:true},{status:503});
   return NextResponse.json({success:true,provider_accepted:true,status:action==='stop'?'paused':'provisioning'});
 }
