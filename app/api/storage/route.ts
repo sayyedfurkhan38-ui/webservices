@@ -48,7 +48,10 @@ export async function POST(req: Request) {
   const r2Credentials = getR2Credentials();
   let detail = `CWS S3 Object Storage Core · ${tier}${testMode ? ' · sandbox' : ''}`;
 
-  if (!testMode && accountId && (providerToken || r2Credentials)) {
+  if (!testMode && (!accountId || (!providerToken && !r2Credentials))) {
+    return NextResponse.json({ error: 'Real S3 bucket provisioning unavailable: Cloudflare account and API/R2 credentials are required. Sandbox only with test_mode=true.' }, { status: 503 });
+  }
+  if (!testMode) {
     try {
       if (providerToken) {
         const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/r2/buckets`, {
@@ -58,18 +61,22 @@ export async function POST(req: Request) {
           signal: AbortSignal.timeout(12000),
         });
         const json = await res.json().catch(() => ({}));
-        if (res.ok && json.success === true) {
-          detail = `CWS S3 Object Storage Core · ${tier} · active`;
+        if (!res.ok || json.success !== true) {
+          console.error('Cloudflare R2 bucket provisioning failed.', { status: res.status });
+          return NextResponse.json({ error: 'Cloudflare R2 could not create the bucket. No resource marked active.' }, { status: 502 });
         }
-      } else if (r2Credentials) {
-        const response = await requestR2(accountId, r2Credentials, 'PUT', name);
-        if (response.ok) {
-          detail = `CWS S3 Object Storage Core · ${tier} · active`;
-        }
+        detail = `CWS S3 Object Storage Core · ${tier} · active`;
+      } else {
+        const response = await requestR2(accountId!, r2Credentials!, 'PUT', name);
+        if (!response.ok) return NextResponse.json({ error: 'Cloudflare R2 bucket creation failed. No resource marked active.' }, { status: 502 });
+        detail = `CWS S3 Object Storage Core · ${tier} · active`;
       }
-    } catch {
-      // Keep graceful persistence in control plane DB
+    } catch (error) {
+      console.error('Cloudflare R2 provisioning request failed.', error);
+      return NextResponse.json({ error: 'Cloudflare R2 provider unreachable. No resource marked active.' }, { status: 502 });
     }
+  } else {
+    detail = `${detail} · sandbox test-launch`;
   }
 
   const resource = await insertResourceResilient(authGate.supabase, authGate.userId, {
@@ -78,7 +85,7 @@ export async function POST(req: Request) {
     region: 'auto',
     size: tier === 'archive' ? 'Archive · 0 GB' : 'Standard · 0 GB',
     hourly_rate: 0,
-    status: 'running',
+    status: testMode ? 'paused' : 'running',
     status_detail: detail,
     external_id: name,
   });
