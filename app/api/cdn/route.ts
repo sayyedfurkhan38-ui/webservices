@@ -48,8 +48,9 @@ export async function POST(req: Request) {
   }
 
   const apiKey = process.env.BUNNY_API_KEY;
-  let externalId = `cws-cdn-${randomUUID().slice(0, 8)}`;
+  let externalId = '';
   let detail = `CWS Edge origin ${origin}${testMode ? ' · sandbox' : ''}`;
+  if (!testMode && !apiKey) return NextResponse.json({ error: 'Real CDN provisioning unavailable: BUNNY_API_KEY is not configured. Sandbox only with test_mode=true.' }, { status: 503 });
 
   if (!testMode && apiKey) {
     try {
@@ -63,10 +64,17 @@ export async function POST(req: Request) {
       if (res.ok && json?.Id) {
         externalId = String(json.Id);
         detail = `CWS Edge origin ${origin} · active`;
+      } else {
+        console.error('Bunny CDN provisioning failed.', { status: res.status });
+        return NextResponse.json({ error: 'Bunny could not provision the pull zone. No resource marked running.' }, { status: 502 });
       }
-    } catch {
-      // Keep graceful persistence
+    } catch (error) {
+      console.error('Bunny CDN provisioning request failed.', error);
+      return NextResponse.json({ error: 'Bunny CDN provider unreachable. No resource marked running.' }, { status: 502 });
     }
+  } else {
+    externalId = `sandbox-cdn-${randomUUID().slice(0,8)}`;
+    detail = `${detail} · sandbox test-launch`;
   }
 
   const resource = await insertResourceResilient(authGate.supabase, authGate.userId, {
@@ -75,7 +83,7 @@ export async function POST(req: Request) {
     region: 'global',
     size: '14 PoPs',
     hourly_rate: 0,
-    status: 'running',
+    status: testMode ? 'paused' : 'running',
     status_detail: detail,
     external_id: externalId,
   });
