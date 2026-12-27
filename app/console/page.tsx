@@ -262,7 +262,7 @@ function ConsoleOverviewInner() {
       } else {
         setLaunchMessage({
           ok: true,
-          text: `${selectedService.name} launched as "${json.resource?.name || launchName}". ${testMode ? 'Running in Sandbox mode (₹0/hr).' : 'Persisted and metered.'}`,
+          text: `${selectedService.name} launched as "${json.resource?.name || launchName}". ${testMode ? 'Running in Sandbox mode (₹0/hr).' : 'Provider-backed launch accepted; billing depends on verified usage.'}`,
         });
         await refresh();
       }
@@ -294,7 +294,7 @@ function ConsoleOverviewInner() {
             CrunchWebServices Management Console
           </p>
           <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-white">Overview &amp; CloudWatch Telemetry</h1>
-          <p className="mt-1 text-xs text-slate-500">Region: ap-south-1 (Mumbai) · {TOTAL_SERVICES} services ready</p>
+          <p className="mt-1 text-xs text-slate-500">Region: ap-south-1 (Mumbai) · {TOTAL_SERVICES} services catalogued · live provider status shown below</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative w-64">
