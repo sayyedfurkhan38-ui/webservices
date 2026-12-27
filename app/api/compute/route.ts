@@ -66,7 +66,7 @@ export async function POST(req: Request) {
 
   let externalId: string | null = null;
   let detail = `${type === 'gpu' ? 'CWS GPU Fabric' : 'CWS Compute'} · ${size} · ${region}`;
-  let providerStatus: 'running' | 'provisioning' = 'provisioning';
+  let providerStatus: 'running' | 'failed' = 'failed';
 
   const e2eToken = process.env.E2E_API_TOKEN;
   if (!testMode && e2eToken) {
@@ -80,7 +80,8 @@ export async function POST(req: Request) {
       const json = await res.json().catch(() => ({}));
       if (res.ok && json?.id) {
         externalId = String(json.id);
-        detail = `${detail} · running`;
+        detail = `${detail} · provider accepted launch; verify actual state`; 
+        providerStatus = 'running';
       } else {
         console.error('E2E Networks provisioning failed.', { status: res.status, provider: 'e2e' });
         return NextResponse.json({ error: 'Compute provider could not provision this resource. No resource was marked running or charged. Check E2E API access and supported plan/region.' }, { status: 502 });
@@ -102,7 +103,7 @@ export async function POST(req: Request) {
     region,
     size,
     hourly_rate: hourly,
-    status: testMode ? 'paused' : providerStatus,
+    status: testMode ? 'stopped' : providerStatus,
     status_detail: detail,
     external_id: externalId,
   });
