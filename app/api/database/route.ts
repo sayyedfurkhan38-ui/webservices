@@ -102,3 +102,14 @@ export async function DELETE(req: Request) {
   await deleteResourceResilient(authGate.supabase, authGate.userId, id);
   return NextResponse.json({ ok: true, provider_deleted: true });
 }
+
+
+export async function GET(req: Request) {
+  const authGate = await requireAuthenticatedUser(req, 'database:read');
+  if ('response' in authGate) return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
+  const { data, error } = await authGate.supabase!.from('resources')
+    .select('id,name,kind,region,size,hourly_rate,status,status_detail,external_id,created_at')
+    .eq('user_id',authGate.userId).eq('kind','database').order('created_at',{ascending:false});
+  if (error) return NextResponse.json({error:'Could not list managed databases.'},{status:503});
+  return NextResponse.json({databases:data||[]});
+}
