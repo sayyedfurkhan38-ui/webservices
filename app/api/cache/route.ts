@@ -25,8 +25,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  const testMode = Boolean(body.test_mode);
-  const authGate = await requirePositiveWallet(req, 'cache:write', { allowZero: testMode });
+  if (body.test_mode) return NextResponse.json({ error: 'Sandbox cache is not a real Upstash Redis database. Provider-backed launch required.' }, { status: 400 });
+  const testMode = false;
+  const authGate = await requirePositiveWallet(req, 'cache:write');
   if ('response' in authGate) return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
 
   const name = (body.name || '').trim().toLowerCase();
@@ -45,9 +46,10 @@ export async function POST(req: Request) {
 
   const apiKey = process.env.UPSTASH_API_KEY;
   const email = process.env.UPSTASH_EMAIL;
-  let endpoint = `${name}.${region}.cache.crunchwebservices.internal`;
-  let connectionUri = `rediss://default:${randomBytes(12).toString('base64url')}@${endpoint}:6379`;
-  let detail = `CWS Managed Cache · ${endpoint}`;
+  if (!apiKey || !email) return NextResponse.json({ error: 'Upstash credentials are missing. No Redis database was created.' }, { status: 503 });
+  let endpoint = '';
+  let connectionUri = '';
+  let detail = '';
 
   if (!testMode && apiKey && email) {
     try {
@@ -62,17 +64,16 @@ export async function POST(req: Request) {
         signal: AbortSignal.timeout(15000),
       });
       const created = await response.json().catch(() => ({}));
+      if (!response.ok || typeof created.endpoint !== 'string' || typeof created.password !== 'string' || !created.database_id) return NextResponse.json({ error: 'Upstash did not confirm Redis provisioning. No local resource was saved.', provider_status: response.status, provider_error: created?.error || created?.message }, { status: 502 });
       if (response.ok && typeof created.endpoint === 'string' && typeof created.password === 'string') {
         endpoint = created.endpoint;
         const username = typeof created.username === 'string' ? created.username : 'default';
         connectionUri = `rediss://${encodeURIComponent(username)}:${encodeURIComponent(created.password)}@${endpoint}:6379`;
-        detail = `CWS Managed Cache · ${endpoint}`;
+        detail = `Upstash provider confirmed · ${endpoint}`;
       }
     } catch {
-      detail = `CWS Managed Cache · sandbox provisioned`;
+      return NextResponse.json({ error: 'Upstash provisioning request failed. No local resource was recorded.' }, { status: 502 });
     }
-  } else {
-    detail = testMode ? `CWS Managed Cache · sandbox test-launch` : detail;
   }
 
   const resource = await insertResourceResilient(authGate.supabase, authGate.userId, {
@@ -83,7 +84,7 @@ export async function POST(req: Request) {
     hourly_rate: hourly,
     status: 'running',
     status_detail: detail,
-    external_id: name,
+    external_id: String((await Promise.resolve(endpoint)).split('.')[0]),
   });
 
   if (!testMode && hourly > 0) {
@@ -111,16 +112,18 @@ export async function DELETE(req: Request) {
 
   const apiKey = process.env.UPSTASH_API_KEY;
   const email = process.env.UPSTASH_EMAIL;
+  if (!apiKey || !email) return NextResponse.json({ error: 'Upstash credentials missing; resource was not deleted.' }, { status: 503 });
   if (apiKey && email) {
     try {
-      await fetch(`https://api.upstash.com/v2/redis/database/${encodeURIComponent(resource.name)}`, {
+      const providerResponse = await fetch(`https://api.upstash.com/v2/redis/database/${encodeURIComponent(resource.external_id || resource.name)}`, {
         method: 'DELETE',
         headers: { Authorization: `Basic ${Buffer.from(`${email}:${apiKey}`).toString('base64')}` },
         cache: 'no-store',
         signal: AbortSignal.timeout(10000),
       });
+      if (!providerResponse.ok && providerResponse.status !== 404) return NextResponse.json({ error: 'Upstash refused deletion; local resource retained.', provider_status: providerResponse.status }, { status: 502 });
     } catch {
-      // Remove record cleanly
+      return NextResponse.json({ error: 'Upstash delete request failed; local record retained.' }, { status: 502 });
     }
   }
 
