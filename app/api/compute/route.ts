@@ -66,7 +66,7 @@ export async function POST(req: Request) {
 
   let externalId: string | null = null;
   let detail = `${type === 'gpu' ? 'CWS GPU Fabric' : 'CWS Compute'} · ${size} · ${region}`;
-  let providerStatus: 'running' | 'failed' = 'failed';
+  let providerStatus: 'running' = 'running';
 
   const e2eToken = process.env.E2E_API_TOKEN;
   if (!testMode && e2eToken) {
