@@ -8,7 +8,7 @@ function normalizeOrigin(raw: string): string | null {
   const value = raw.trim();
   if (!value) return null;
   try {
-    const url = new URL(/^https?:\\/\\//.test(value) ? value : `https://${value}`);
+    const url = new URL((value.startsWith('https://') || value.startsWith('http://')) ? value : `https://${value}`);
     if (!['https:', 'http:'].includes(url.protocol)) return null;
     return url.hostname;
   } catch { return null; }
