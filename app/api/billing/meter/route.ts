@@ -53,7 +53,7 @@ export async function GET(request: Request) {
     }
 
     const stopFailures: string[] = [];
-    if (Boolean(data.should_stop) || Number(data.balance) <= 0) {
+    if (Boolean(data.should_stop) || Boolean(data.insufficient_funds) || Number(data.balance) <= 0) {
       for (const resource of resources) {
         if (!controlPlane || !controlToken || !resource.external_id || !['compute', 'gpu', 'database'].includes(resource.kind)) {
           stopFailures.push(resource.id);
@@ -98,16 +98,16 @@ export async function GET(request: Request) {
   }));
 
   const processedUsers = new Set(results.map((result) => result.user_id));
-  const { data: zeroBalanceWallets, error: walletsError } = await supabase
+  const { data: autoPausedWallets, error: walletsError } = await supabase
     .from('wallet')
     .select('user_id')
-    .lte('balance', 0);
+    .eq('auto_paused', true);
   const retryStopFailures: string[] = [];
   if (walletsError) {
     console.error('Could not load zero-balance wallets for stop retries.', walletsError);
     retryStopFailures.push('wallet_lookup');
   } else {
-    const retryUsers = (zeroBalanceWallets || []).filter((wallet) => !processedUsers.has(wallet.user_id));
+    const retryUsers = (autoPausedWallets || []).filter((wallet) => !processedUsers.has(wallet.user_id));
     await Promise.all(retryUsers.map(async ({ user_id: userId }) => {
       const { data: pausedResources, error } = await supabase.from('resources')
         .select('id, name, kind, external_id, status_detail')
