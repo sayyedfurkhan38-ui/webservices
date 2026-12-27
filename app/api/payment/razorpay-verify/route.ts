@@ -96,6 +96,14 @@ export async function POST(request: Request) {
   }
 
   const amount = order.amount / 100;
+  if (!authGate.supabase) return NextResponse.json({ error: 'Wallet database unavailable; payment cannot safely credit.' }, { status: 503 });
+  const { data: trackedOrder, error: trackingError } = await authGate.supabase.from('wallet_deposit_requests')
+    .select('id, amount, status, user_id')
+    .eq('reference_id', orderId)
+    .eq('user_id', authGate.userId)
+    .maybeSingle();
+  if (trackingError || !trackedOrder) return NextResponse.json({ error: 'Tracked payment order not found for this user. Wallet not credited.' }, { status: 403 });
+  if (Number(trackedOrder.amount) !== amount) return NextResponse.json({ error: 'Tracked order amount mismatch. Wallet not credited.' }, { status: 400 });
   const providerPaymentId = `razorpay:${paymentId}`;
   try {
     const { balance } = await creditDepositResilient(authGate.supabase, authGate.userId, {
