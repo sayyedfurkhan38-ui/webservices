@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { randomUUID } from 'crypto';
 import { requirePositiveWallet } from '@/lib/apiWallet';
 import { insertResourceResilient, recordUsageResilient } from '@/lib/consoleDb';
 
@@ -65,8 +64,9 @@ export async function POST(req: Request) {
     );
   }
 
-  let externalId: string | null = `cws-${type}-${randomUUID().slice(0, 8)}`;
+  let externalId: string | null = null;
   let detail = `${type === 'gpu' ? 'CWS GPU Fabric' : 'CWS Compute'} · ${size} · ${region}`;
+  let providerStatus: 'running' | 'provisioning' = 'provisioning';
 
   const e2eToken = process.env.E2E_API_TOKEN;
   if (!testMode && e2eToken) {
@@ -82,13 +82,18 @@ export async function POST(req: Request) {
         externalId = String(json.id);
         detail = `${detail} · running`;
       } else {
-        detail = `${detail} · sandbox provisioned`;
+        console.error('E2E Networks provisioning failed.', { status: res.status, provider: 'e2e' });
+        return NextResponse.json({ error: 'Compute provider could not provision this resource. No resource was marked running or charged. Check E2E API access and supported plan/region.' }, { status: 502 });
       }
-    } catch {
-      detail = `${detail} · sandbox provisioned`;
+    } catch (error) {
+      console.error('E2E Networks provisioning request failed.', error);
+      return NextResponse.json({ error: 'Compute provider is unreachable. No resource was marked running or charged.' }, { status: 502 });
     }
   } else {
-    detail = testMode ? `${detail} · sandbox test-launch` : `${detail} · ready`;
+    if (!testMode) {
+      return NextResponse.json({ error: 'Real VM/GPU provisioning is unavailable: E2E_API_TOKEN is not configured. Use Sandbox Test-Launch only for UI testing.' }, { status: 503 });
+    }
+    detail = `${detail} · sandbox test-launch`;
   }
 
   const resource = await insertResourceResilient(authGate.supabase, authGate.userId, {
@@ -97,7 +102,7 @@ export async function POST(req: Request) {
     region,
     size,
     hourly_rate: hourly,
-    status: 'running',
+    status: testMode ? 'paused' : providerStatus,
     status_detail: detail,
     external_id: externalId,
   });
