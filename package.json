@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "provider:e2e": "tsx scripts/provider-e2e-test.ts"
+    "provider:e2e": "npx --yes tsx scripts/provider-e2e-test.ts"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.15.3",
