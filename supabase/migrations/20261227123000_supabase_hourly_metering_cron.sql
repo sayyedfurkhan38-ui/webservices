@@ -6,9 +6,7 @@ create table if not exists private.cws_scheduler_secrets (
 );
 revoke all on schema private from public, anon, authenticated;
 revoke all on table private.cws_scheduler_secrets from public, anon, authenticated;
-insert into private.cws_scheduler_secrets(name,secret_value)
-values('vercel_cron_secret','SET_THIS_SECRET_IN_SUPABASE_PRIVATE_TABLE_NOT_GIT')
-on conflict(name) do update set secret_value=excluded.secret_value,updated_at=now();
+-- Store CRON_SECRET in this private table using your deployment secret manager; never commit the value to Git.
 
 create or replace function public.cws_trigger_hourly_metering()
 returns bigint
