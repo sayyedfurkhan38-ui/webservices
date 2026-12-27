@@ -88,3 +88,29 @@ export async function DELETE(req: Request) {
   if (deleteError) return NextResponse.json({ error: 'Provider deleted instance but local record cleanup failed.',provider_deleted:true }, { status: 503 });
   return NextResponse.json({ success:true,provider_deleted:true });
 }
+
+
+export async function PATCH(req: Request) {
+  const authGate = await requirePositiveWallet(req, 'compute:write');
+  if ('response' in authGate) return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
+  const supabase = getServiceRoleClient();
+  if (!supabase) return NextResponse.json({ error: 'Resource database unavailable.' }, { status: 503 });
+  let body: { id?: string; action?: 'start' | 'stop' };
+  try { body = await req.json(); } catch { return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 }); }
+  if (!body.id || !['start','stop'].includes(body.action || '')) return NextResponse.json({ error: 'Resource id and start/stop action required.' }, { status: 400 });
+  const { data: resource, error } = await supabase.from('resources').select('id,user_id,kind,external_id,status')
+    .eq('id',body.id).eq('user_id',authGate.userId).maybeSingle();
+  if (error || !resource || !['compute','gpu'].includes(resource.kind)) return NextResponse.json({ error: 'Compute instance not found.' }, { status: 404 });
+  if (!resource.external_id) return NextResponse.json({ error: 'Provider instance ID missing; lifecycle action refused.' }, { status: 409 });
+  const token=process.env.E2E_API_TOKEN;
+  if (!token) return NextResponse.json({ error: 'E2E credentials missing.' }, { status: 503 });
+  const action=body.action==='start'?'start':'stop';
+  let response: Response;
+  try { response=await fetch(`https://api.cloud.e2enetworks.com/v1/instances/${encodeURIComponent(resource.external_id)}/${action}`,{method:'POST',headers:{Authorization:`Bearer ${token}`},cache:'no-store',signal:AbortSignal.timeout(15000)}); }
+  catch { return NextResponse.json({error:`E2E ${action} request failed.`},{status:502}); }
+  const provider=await response.json().catch(()=>({}));
+  if (!response.ok) return NextResponse.json({error:`E2E provider rejected ${action}.`,provider_status:response.status,provider_error:provider?.message},{status:502});
+  const {error:updateError}=await supabase.from('resources').update({status:action==='stop'?'paused':'provisioning',status_detail:`Provider accepted ${action}; waiting for status confirmation.`}).eq('id',resource.id).eq('user_id',authGate.userId);
+  if(updateError) return NextResponse.json({error:'Provider accepted lifecycle action but local status sync failed.',provider_accepted:true},{status:503});
+  return NextResponse.json({success:true,provider_accepted:true,status:action==='stop'?'paused':'provisioning'});
+}
