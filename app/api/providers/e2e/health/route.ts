@@ -13,9 +13,8 @@ export async function GET(req: Request) {
   const token = process.env.E2E_API_TOKEN;
   const projectId = process.env.E2E_PROJECT_ID;
   const location = process.env.E2E_LOCATION || 'Delhi';
-  const configured = Boolean(apiKey && token && projectId && ['Delhi', 'Chennai'].includes(location));
 
-  if (!configured) {
+  if (!apiKey || !token || !projectId || !['Delhi', 'Chennai'].includes(location)) {
     return NextResponse.json({
       provider: 'E2E TIR',
       configured: false,
@@ -26,13 +25,11 @@ export async function GET(req: Request) {
 
   try {
     const url = new URL(`${TIR_BASE}/gpu/plans-and-pricing/list/`);
-    url.search = new URLSearchParams({
-      service: 'notebook',
-      location,
-      currency: 'INR',
-      apikey: apiKey,
-      project_id: projectId,
-    }).toString();
+    url.searchParams.set('service', 'notebook');
+    url.searchParams.set('location', location);
+    url.searchParams.set('currency', 'INR');
+    url.searchParams.set('apikey', apiKey);
+    url.searchParams.set('project_id', projectId);
 
     const response = await fetch(url, {
       headers: { Authorization: `Bearer ${token}` },
