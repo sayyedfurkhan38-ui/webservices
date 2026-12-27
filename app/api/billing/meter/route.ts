@@ -53,7 +53,7 @@ export async function GET(request: Request) {
     }
 
     const stopFailures: string[] = [];
-    if (Number(data.balance) <= 0) {
+    if (Boolean(data.should_stop) || Number(data.balance) <= 0) {
       for (const resource of resources) {
         if (!controlPlane || !controlToken || !resource.external_id || !['compute', 'gpu', 'database'].includes(resource.kind)) {
           stopFailures.push(resource.id);
