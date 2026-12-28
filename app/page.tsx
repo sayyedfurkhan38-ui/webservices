@@ -42,7 +42,7 @@ export default function LandingPage() {
       <section id="services" className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="text-3xl font-bold tracking-tight text-white">
-            {TOTAL_SERVICES} cloud workflows across {SERVICE_CATEGORIES.length} console areas.
+            {TOTAL_SERVICES} catalog entries across {SERVICE_CATEGORIES.length} categories. Availability varies by entry.
           </h2>
           <p className="mt-3 text-[15px] leading-relaxed text-slate-400">
             Workloads and account tools that connect to the provider APIs configured for this deployment.
@@ -78,7 +78,7 @@ export default function LandingPage() {
             href="/services"
             className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-5 py-2.5 text-sm font-semibold text-slate-200 hover:border-cyan-400/40 hover:text-white"
           >
-            <Search className="h-4 w-4" /> Browse all {TOTAL_SERVICES} services with pricing
+            <Search className="h-4 w-4" /> Browse all {TOTAL_SERVICES} catalog entries
           </Link>
         </div>
       </section>

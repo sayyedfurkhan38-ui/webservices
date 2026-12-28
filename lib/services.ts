@@ -3,6 +3,7 @@ export interface ServiceItem {
   desc: string;
   price: string;
   popular?: boolean;
+  generatedVariant?: true;
 }
 
 export interface ServiceCategory {
@@ -24,6 +25,7 @@ function expand(defs: [string, string, string][], count: number): ServiceItem[] 
       name: `${base[0]} ${variant}`,
       desc: `${variant} option for ${base[0].toLowerCase()} — ${base[1].toLowerCase()}`,
       price: base[2],
+      generatedVariant: true,
     });
     index += 1;
   }
@@ -301,3 +303,70 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
 ];
 
 export const TOTAL_SERVICES = SERVICE_CATEGORIES.reduce((sum, category) => sum + category.items.length, 0);
+
+export type CapabilityCoverage = 'module_available' | 'partial' | 'catalog_only';
+
+type Capability = {
+  coverage: CapabilityCoverage;
+  moduleHref?: string;
+  apiRoutes: readonly string[];
+  note: string;
+};
+
+const catalogCapabilities: Record<string, Capability> = {
+  "compute/NVIDIA L4 24GB": { coverage: 'partial', moduleHref: '/console/compute', apiRoutes: ["/api/compute","/api/resources/[id]/actions"], note: "Matching GPU options exist; provider plan, region, and lifecycle are unverified." },
+  "compute/NVIDIA H100 80GB Spot": { coverage: 'partial', moduleHref: '/console/compute', apiRoutes: ["/api/compute","/api/resources/[id]/actions"], note: "Matching GPU options exist; provider plan, region, and lifecycle are unverified." },
+  "compute/NVIDIA H100 80GB On-Demand": { coverage: 'partial', moduleHref: '/console/compute', apiRoutes: ["/api/compute","/api/resources/[id]/actions"], note: "Matching GPU options exist; provider plan, region, and lifecycle are unverified." },
+  "compute/NVIDIA A100 80GB": { coverage: 'partial', moduleHref: '/console/compute', apiRoutes: ["/api/compute","/api/resources/[id]/actions"], note: "Matching GPU options exist; provider plan, region, and lifecycle are unverified." },
+  "compute/NVIDIA L40S": { coverage: 'partial', moduleHref: '/console/compute', apiRoutes: ["/api/compute","/api/resources/[id]/actions"], note: "Matching GPU options exist; provider plan, region, and lifecycle are unverified." },
+  "storage/Crunch Object Storage": { coverage: 'partial', moduleHref: '/console/storage', apiRoutes: ["/api/storage","/api/storage/objects"], note: "Bucket create/delete code exists; console object operations are not backed by R2." },
+  "storage/Archive Tier": { coverage: 'partial', moduleHref: '/console/storage', apiRoutes: ["/api/storage"], note: "The REST path requests an archive class; the S3-compatible fallback does not set it." },
+  "database/Crunch Postgres": { coverage: 'module_available', moduleHref: '/console/database', apiRoutes: ["/api/database"], note: "PostgreSQL create/delete code exists; connectivity and lifecycle are unverified." },
+  "database/Crunch Redis": { coverage: 'partial', moduleHref: '/console/database', apiRoutes: ["/api/cache"], note: "Upstash adapter present; provider IDs, deletion, and billing require verification." },
+  "database/Vector Search": { coverage: 'partial', moduleHref: '/console/database', apiRoutes: ["/api/database"], note: "The PostgreSQL adapter does not install or verify pgvector." },
+  "networking/Crunch Global CDN": { coverage: 'module_available', moduleHref: '/console/cdn', apiRoutes: ["/api/cdn"], note: "Bunny pull-zone create/delete code exists; DNS, TLS, and delivery are unverified." },
+  "security/API Keys": { coverage: 'module_available', moduleHref: '/console/settings', apiRoutes: ["/api/console/api-keys"], note: "Scoped application API keys, not provider IAM or KMS." },
+  "security/IAM & Policies": { coverage: 'partial', moduleHref: '/console/platform', apiRoutes: ["/api/platform"], note: "Local role records, not provider policy enforcement." },
+  "security/Secrets Manager": { coverage: 'partial', moduleHref: '/console/platform', apiRoutes: ["/api/platform"], note: "Application-managed encrypted records, not a managed vault or KMS." },
+  "serverless-functions/Crunch Functions": { coverage: 'partial', moduleHref: '/console/platform', apiRoutes: ["/api/platform"], note: "Registers and invokes existing HTTP endpoints; no function deployment runtime." },
+  "monitoring/Uptime Probes": { coverage: 'partial', moduleHref: '/console/platform', apiRoutes: ["/api/platform"], note: "On-demand HTTP probes; scheduled monitoring and alert delivery are unverified." },
+  "ai-ml/Llama 3.3 70B": { coverage: 'module_available', moduleHref: '/console/ai', apiRoutes: ["/api/ai"], note: "Chat inference only; provider and wallet integration are unverified." },
+  "ai-ml/DeepSeek V3": { coverage: 'module_available', moduleHref: '/console/ai', apiRoutes: ["/api/ai"], note: "Chat inference only; provider and wallet integration are unverified." },
+  "ai-ml/Qwen 2.5 72B": { coverage: 'module_available', moduleHref: '/console/ai', apiRoutes: ["/api/ai"], note: "Chat inference only; provider and wallet integration are unverified." },
+  "ai-ml/Mistral Small": { coverage: 'module_available', moduleHref: '/console/ai', apiRoutes: ["/api/ai"], note: "Chat inference only; provider and wallet integration are unverified." },
+  "messaging/Transactional Email": { coverage: 'partial', moduleHref: '/console/messaging', apiRoutes: ["/api/email"], note: "Resend send path exists; provider acceptance is not proof of delivery." },
+  "api-management/API Authentication": { coverage: 'partial', moduleHref: '/console/settings', apiRoutes: ["/api/console/api-keys"], note: "Scoped application APIs, not a provisioned API gateway." },
+  "billing/Prepaid Wallet": { coverage: 'partial', moduleHref: '/console/billing', apiRoutes: ["/api/payment/razorpay-order","/api/payment/razorpay-verify","/api/wallet/deposit-intent"], note: "Order and verification paths exist; reconciliation is unverified." },
+  "billing/Usage Metering": { coverage: 'partial', moduleHref: '/console/billing', apiRoutes: ["/api/billing/meter"], note: "Server metering exists; cadence, idempotency, and reconciliation are unverified." },
+  "billing/Cost Explorer": { coverage: 'partial', moduleHref: '/console/platform', apiRoutes: ["/api/platform"], note: "Application cost views, not provider cost reconciliation." },
+  "support/System Status": { coverage: 'module_available', moduleHref: '/status', apiRoutes: ["/api/health-check"], note: "Read-only checks do not establish production readiness." },
+  "developer-experience/Crunch CLI": { coverage: 'partial', moduleHref: '/console/connect', apiRoutes: ["/api/compute","/api/storage","/api/console"], note: "CLI source exists for limited operations; distribution and provider behavior are unverified." },
+  "developer-experience/Developer API Keys": { coverage: 'module_available', moduleHref: '/console/settings', apiRoutes: ["/api/console/api-keys"], note: "Scoped application API keys, not provider IAM or KMS." },
+  "governance/Audit Logs": { coverage: 'partial', moduleHref: '/console/settings', apiRoutes: ["/api/console/audit"], note: "Account audit records; coverage and retention are unverified." },
+};
+
+export function getServiceCapability(categoryId: string, item: Pick<ServiceItem, 'name' | 'generatedVariant'>): Capability {
+  const mapped = item.generatedVariant ? undefined : catalogCapabilities[`${categoryId}/${item.name}`];
+  return mapped ?? {
+    coverage: 'catalog_only',
+    apiRoutes: [],
+    note: item.generatedVariant ? 'Generated catalog variant; no dedicated adapter is mapped.' : 'No dedicated application workflow is mapped.',
+  };
+}
+
+export const CAPABILITY_LABEL: Record<CapabilityCoverage, string> = {
+  module_available: 'Module available · not live-verified',
+  partial: 'Partial workflow · not live-verified',
+  catalog_only: 'Catalog only',
+};
+
+export function getCatalogInventory() {
+  return SERVICE_CATEGORIES.flatMap((category) => category.items.map((item) => ({
+    categoryId: category.id,
+    name: item.name,
+    slug: serviceSlug(item.name),
+    generatedVariant: item.generatedVariant === true,
+    verification: 'not_live_verified' as const,
+    ...getServiceCapability(category.id, item),
+  })));
+}

@@ -25,9 +25,9 @@ const WORKSPACE_LINKS: Record<string, { href: string; label: string }> = {
   database: { href: '/console/database', label: 'Open managed SQL & cache' },
   networking: { href: '/console/cdn', label: 'Open CDN manager' },
   'ai-ml': { href: '/console/ai', label: 'Open AI playground' },
-  'serverless-functions': { href: '/console/platform', label: 'Open function runtime' },
-  monitoring: { href: '/console/platform', label: 'Open uptime monitoring' },
-  devops: { href: '/console/compute', label: 'Open compute launcher' },
+  'serverless-functions': { href: '/console/platform', label: 'Open HTTP endpoint tools' },
+  monitoring: { href: '/console/platform', label: 'Open HTTP probes' },
+
   messaging: { href: '/console/messaging', label: 'Open messaging' },
   billing: { href: '/console/billing', label: 'Open wallet & billing' },
   security: { href: '/console/platform', label: 'Open IAM & secrets vault' },
@@ -125,15 +125,15 @@ export default function ConsoleModulePage() {
             <p className="mt-1 text-sm text-slate-400">{selected.desc} · {selected.price}</p>
           </div>
           <Link href={`/console?service=${serviceSlug(selected.name)}&category=${category.id}`} className="rounded-lg border border-cyan-300/40 px-4 py-2 text-sm font-semibold text-cyan-200 hover:bg-cyan-300/10">
-            Open in launcher
+            View capability details
           </Link>
         </section>
       )}
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-white">Available services</h2>
-          <p className="mt-1 text-xs text-slate-500">{category.items.length} catalog entries · select one to open it in the console launcher.</p>
+          <h2 className="text-lg font-semibold text-white">Catalog entries</h2>
+          <p className="mt-1 text-xs text-slate-500">{category.items.length} catalog entries · view the capability details before opening a module.</p>
         </div>
         <label className="relative block w-full sm:w-80">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />

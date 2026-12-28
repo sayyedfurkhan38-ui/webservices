@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import SiteHeader from '@/components/SiteHeader';
-import { SERVICE_CATEGORIES, TOTAL_SERVICES, serviceSlug } from '@/lib/services';
+import { CAPABILITY_LABEL, getServiceCapability, SERVICE_CATEGORIES, TOTAL_SERVICES, serviceSlug } from '@/lib/services';
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   Cpu, Database, HardDrive, Sparkles, Globe, ShieldCheck, BarChart3, Workflow,
@@ -44,9 +44,9 @@ export default function ServicesPage() {
 
         <div className="mt-6 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-white">{TOTAL_SERVICES} cloud workflows</h1>
+            <h1 className="text-3xl font-bold tracking-tight text-white">{TOTAL_SERVICES} cloud catalog entries</h1>
             <p className="mt-2 text-slate-400">
-              Capabilities with matching console and API implementations. Usage pricing is shown before you launch.
+              Related modules and catalog-only offerings. Catalog rates do not guarantee availability or a launch price.
             </p>
           </div>
           <div className="relative w-full md:w-96">
@@ -84,13 +84,14 @@ export default function ServicesPage() {
                       <tr>
                         <th className="px-4 py-3 font-medium">Service</th>
                         <th className="hidden px-4 py-3 font-medium md:table-cell">Description</th>
-                        <th className="px-4 py-3 text-right font-medium">Pay-as-you-go</th>
+                        <th className="px-4 py-3 text-right font-medium">Catalog rate</th>
                         <th className="px-4 py-3 text-right font-medium">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/5">
                       {cat.items.map((item) => {
-                        const serviceHref = `/console?service=${serviceSlug(item.name)}&category=${cat.id}`;
+                        const capability = getServiceCapability(cat.id, item);
+                         const serviceHref = `/console?service=${serviceSlug(item.name)}&category=${cat.id}`;
                         return (
                         <tr
                           key={item.name}
@@ -109,7 +110,8 @@ export default function ServicesPage() {
                             <Link href={serviceHref} onClick={(event) => event.stopPropagation()} className="hover:text-cyan-200">
                               {item.name}
                             </Link>
-                            {item.popular && (
+                            <span className="mt-1 block text-xs font-normal text-slate-400">{CAPABILITY_LABEL[capability.coverage]}</span>
+                             {item.popular && (
                               <span className="ml-2 inline-flex items-center rounded-full bg-cyan-400/10 px-2 py-0.5 text-[10px] font-semibold text-cyan-300">
                                 <Zap className="mr-1 h-3 w-3" />popular
                               </span>
@@ -124,7 +126,7 @@ export default function ServicesPage() {
                               onClick={(event) => event.stopPropagation()}
                               className="inline-flex items-center gap-1.5 rounded-md border border-cyan-400/30 px-2.5 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-400/10"
                             >
-                              <ArrowRight className="h-3.5 w-3.5" /> Open console
+                              <ArrowRight className="h-3.5 w-3.5" /> View details
                             </Link>
                           </td>
                         </tr>
