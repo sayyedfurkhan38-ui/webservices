@@ -15,7 +15,7 @@ export interface ServiceCategory {
 }
 
 function expand(defs: [string, string, string][], count: number): ServiceItem[] {
-  const items = defs.map(([name, desc, price]) => ({ name, desc, price }));
+  const items: ServiceItem[] = defs.map(([name, desc, price]) => ({ name, desc, price }));
   const variants = ['Spot', 'Reserved', 'Dedicated', 'Edge'];
   let index = 0;
   while (items.length < count) {
