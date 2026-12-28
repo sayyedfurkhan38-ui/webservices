@@ -18,7 +18,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  const testMode = Boolean(body.test_mode);
+  const testMode = body.test_mode === true;
   const authGate = await requirePositiveWallet(req, 'messaging:send', { allowZero: true });
   if ('response' in authGate) return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
 
@@ -32,27 +32,30 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Subject (max 200 characters) and message (max 10,000 characters) are required.' }, { status: 400 });
   }
 
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL;
-  let messageId = `cws-msg-${randomUUID().slice(0, 12)}`;
-  let status = 'queued_sandbox';
+  let messageId: string;
+  const status = testMode ? 'sandbox_logged' : 'accepted';
 
-  if (!testMode && apiKey && from) {
+  if (testMode) {
+    messageId = `cws-msg-${randomUUID().slice(0, 12)}`;
+  } else {
+    const apiKey = process.env.RESEND_API_KEY;
+    const from = process.env.RESEND_FROM_EMAIL;
+    if (!apiKey || !from) return NextResponse.json({ error: 'Email sending is unavailable.' }, { status: 503 });
     try {
       const response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
         body: JSON.stringify({ from, to: [to], subject, text }),
         cache: 'no-store',
+        redirect: 'error',
         signal: AbortSignal.timeout(15000),
       });
-      const result = await response.json().catch(() => ({}));
-      if (response.ok && typeof result.id === 'string') {
-        messageId = result.id;
-        status = 'accepted';
-      }
+      if (!response.ok) throw new Error('Email provider rejected the request');
+      const result = await response.json();
+      if (typeof result?.id !== 'string' || !result.id) throw new Error('Email provider acceptance unconfirmed');
+      messageId = result.id;
     } catch {
-      // Keep graceful sandbox log
+      return NextResponse.json({ error: 'Email provider acceptance could not be confirmed.' }, { status: 502 });
     }
   }
 
@@ -62,7 +65,7 @@ export async function POST(req: Request) {
     'send',
     'email',
     messageId,
-    `Email ${status === 'accepted' ? 'sent' : 'logged (sandbox)'} to ${to} — ${subject}`
+    `Email ${status === 'accepted' ? 'accepted by provider' : 'logged (sandbox)'} to ${to} — ${subject}`
   );
 
   return NextResponse.json({ id: messageId, status }, { status: 201 });

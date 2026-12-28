@@ -6,34 +6,20 @@ import { useConsoleData } from '@/hooks/useConsoleData';
 import ResourceActionsMenu from '@/components/ResourceActionsMenu';
 
 const VM_SIZES = ['4 vCPU / 8 GB', '1 vCPU / 2 GB', '2 vCPU / 4 GB', '8 vCPU / 16 GB', '16 vCPU / 32 GB'];
-const VM_RATES: Record<string, number> = {
-  '1 vCPU / 2 GB': 0.6, '2 vCPU / 4 GB': 1.2, '4 vCPU / 8 GB': 6.5, '8 vCPU / 16 GB': 9.6, '16 vCPU / 32 GB': 19.2,
-};
 const GPU_SIZES = ['NVIDIA L4 24GB', 'NVIDIA H100 80GB Spot', 'NVIDIA H100 80GB On-Demand', 'A100 80GB', 'L40S 48GB', 'RTX 4090 24GB'];
-const GPU_RATES: Record<string, number> = {
-  'NVIDIA L4 24GB': 85.0,
-  'NVIDIA H100 80GB Spot': 149.0,
-  'NVIDIA H100 80GB On-Demand': 499.0,
-  'A100 80GB': 28.0,
-  'L40S 48GB': 12.0,
-  'RTX 4090 24GB': 5.5,
-};
 const REGIONS = ['ap-south-1 (Mumbai)', 'ap-south-2 (Hyderabad)', 'ap-southeast-1 (Singapore)', 'us-east-1 (Virginia)'];
 
 export default function ComputePage() {
-  const { resources, refresh, wallet } = useConsoleData(5000);
+  const { resources, refresh } = useConsoleData(5000);
   const [type, setType] = useState<'vm' | 'gpu'>('vm');
   const [name, setName] = useState('');
   const [size, setSize] = useState(VM_SIZES[0]);
   const [region, setRegion] = useState(REGIONS[0]);
-  const [testMode, setTestMode] = useState(true);
   const [launching, setLaunching] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const computeResources = resources.filter((r) => r.kind === 'compute' || r.kind === 'gpu');
   const sizes = type === 'vm' ? VM_SIZES : GPU_SIZES;
-  const rates = type === 'vm' ? VM_RATES : GPU_RATES;
-  const hourly = testMode ? 0 : (rates[size] ?? 0);
 
   const launch = async () => {
     const trimmedName = name.trim();
@@ -52,7 +38,7 @@ export default function ComputePage() {
           type,
           size,
           region: region.split(' ')[0],
-          test_mode: testMode,
+          test_mode: true,
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -61,7 +47,7 @@ export default function ComputePage() {
       } else {
         setMessage({
           ok: true,
-          text: `${json.resource.name} launched${testMode ? ' in Sandbox mode (₹0/hr)' : ' — first hour billed to wallet'}.`,
+          text: `${json.resource.name} simulated locally (₹0/hr).`,
         });
         setName('');
         await refresh();
@@ -76,10 +62,8 @@ export default function ComputePage() {
   return (
     <div className="p-6 lg:p-8">
       <header className="mb-8">
-        <h1 className="text-2xl font-bold tracking-tight text-white">EC2 &amp; GPU Compute</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          CWS Compute &amp; GPU Fabric · Virtual machines from ₹0.60/hr · L4 GPU ₹85/hr · H100 Spot ₹149/hr
-        </p>
+        <h1 className="text-2xl font-bold tracking-tight text-white">Compute &amp; GPU</h1>
+        <p className="mt-1 text-sm text-slate-500">New launches are local sandbox simulations with no provider resource or wallet charge. Paid provisioning is unavailable pending verification.</p>
       </header>
 
       <div className="grid gap-6 lg:grid-cols-5">
@@ -123,7 +107,6 @@ export default function ComputePage() {
                 }`}
               >
                 <span className="font-medium">{s}</span>
-                <span className="font-mono text-[13px] text-emerald-400">₹{rates[s]}/hr</span>
               </button>
             ))}
           </div>
@@ -139,15 +122,6 @@ export default function ComputePage() {
             ))}
           </select>
 
-          <label className="mt-4 flex items-center gap-2 rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-slate-300">
-            <input type="checkbox" checked={testMode} onChange={(e) => setTestMode(e.target.checked)} className="accent-cyan-400" />
-            Sandbox Test-Launch (₹0/hr · bypasses wallet check)
-          </label>
-
-          <div className="mt-4 flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.04] px-4 py-3 text-sm">
-            <span className="text-slate-400">First hour charge</span>
-            <span className="font-mono font-semibold text-emerald-400">₹{hourly.toFixed(2)}</span>
-          </div>
 
           <button
             onClick={launch}
@@ -155,7 +129,7 @@ export default function ComputePage() {
             className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-cyan-400 to-sky-400 py-3 text-sm font-semibold text-[#04121a] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {launching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-            {launching ? 'Provisioning…' : `Launch ${type === 'vm' ? 'Compute' : 'GPU'}`}
+            {launching ? 'Creating record…' : 'Create sandbox instance'}
           </button>
 
           {message && (
@@ -167,9 +141,6 @@ export default function ComputePage() {
               {message.text}
             </p>
           )}
-          <p className="mt-3 text-center text-[11px] text-slate-600">
-            Wallet balance ₹{(wallet?.balance ?? 0).toFixed(2)} · Start, Stop, Reboot &amp; Terminate available
-          </p>
         </div>
 
         <div className="lg:col-span-3">

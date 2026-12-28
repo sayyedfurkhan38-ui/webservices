@@ -38,7 +38,7 @@ export default function DatabasePage() {
       if (!response.ok) throw new Error(result.error || `Resource creation failed (${response.status}).`);
       setConnectionUri(result.connection_uri || '');
       const label = kind === 'vector' ? 'Vector DB (pgvector)' : kind === 'database' ? 'PostgreSQL database' : 'Redis cache';
-      setMessage({ ok: true, text: `${label} created${testMode ? ' in Sandbox mode (₹0/hr)' : ''}. Save the connection URI now.` });
+      setMessage({ ok: true, text: testMode ? `${label} simulated locally (₹0/hr). No provider connection was created.` : `${label} created. Save the connection URI now.` });
       setName('');
       await refresh();
     } catch (cause) {
@@ -53,6 +53,10 @@ export default function DatabasePage() {
     setMessage(null);
     const response = await fetch(`/api/${resourceKind}?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
     if (response.ok) await refresh();
+    else {
+      const result = await response.json().catch(() => ({}));
+      setMessage({ ok: false, text: result.error || 'Could not delete the resource.' });
+    }
   };
 
   const regions = kind === 'cache'

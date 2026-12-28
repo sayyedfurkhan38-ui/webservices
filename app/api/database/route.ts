@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { randomBytes, randomUUID } from 'crypto';
+import { randomUUID } from 'crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { requireAuthenticatedUser, requirePositiveWallet } from '@/lib/apiWallet';
 import {
@@ -98,12 +98,12 @@ export async function POST(req: Request) {
   }
 
   let projectId: string;
-  let connectionUri: string;
+  let connectionUri: string | null = null;
   const detail = engine === 'vector' ? 'CWS Vector DB (pgvector)' : 'CWS Managed SQL · PostgreSQL 16';
 
   if (testMode) {
     projectId = `cws-sql-${randomUUID().slice(0, 8)}`;
-    connectionUri = `postgresql://cws_admin:${randomBytes(12).toString('base64url')}@${name.toLowerCase()}.${region}.db.crunchwebservices.internal/cwsdb?sslmode=require`;
+
   } else {
     const apiKey = process.env.NEON_API_KEY;
     if (!apiKey) return NextResponse.json({ error: 'Database provisioning is unavailable.' }, { status: 503 });

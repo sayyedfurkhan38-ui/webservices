@@ -20,8 +20,8 @@ export default function MessagingPage() {
         body: JSON.stringify({ to, subject, text }),
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || `Message delivery failed (${response.status}).`);
-      setMessage({ ok: true, text: `Message accepted for delivery. Reference: ${result.id}` });
+      if (!response.ok || result.status !== 'accepted') throw new Error(result.error || `Message delivery failed (${response.status}).`);
+      setMessage({ ok: true, text: `Provider accepted the message; delivery is not confirmed. Reference: ${result.id}` });
       setSubject('');
       setText('');
     } catch (cause) {

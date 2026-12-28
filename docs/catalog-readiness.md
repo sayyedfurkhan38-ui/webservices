@@ -4,6 +4,13 @@ Assessment of the repository at `346c115`. Static code inventory only, not a liv
 
 The catalog has **187 entries in 20 categories**: 100 named definitions and 87 generated variants. The capability registry classifies 9 entries as having a related module, 20 as partial, and 158 as catalog-only. All 187 are marked not live-verified. The repository does not contain an authoritative separate 10-category inventory. `getCatalogInventory()` in `lib/services.ts` emits an entry-level map; module links are descriptive, not provisioning grants. The catalog no longer maps an unknown SKU to an unrelated POST request.
 
+## Release gates in this branch
+
+- Paid compute and cache creation remain blocked until provider contract and lifecycle verification. The sandbox creates no provider instance or wallet charge. Cache cleanup by name is intentionally disabled for legacy paid records.
+- Live vector launch is blocked until pgvector is installed and verified. Object browsing is temporary sandbox storage, not an R2 data plane. The signed S3 fallback rejects archive requests rather than silently creating a different class.
+- Provider email returns success only when accepted by Resend. Resource lifecycle failures retain the local status rather than fabricating results, and noncompute resources must use their dedicated modules. Health distinguishes configured, reachable, and unknown.
+- Historical records are unchanged and still need reconciliation. The browser usage ticker and server meter remain separate; the checked-in Vercel schedule is daily, not hourly. Do not enable paid launches based on this assessment.
+
 ## Production blockers
 
 - **Compute and cache:** Verify provider contracts, account/project and SKU mapping, asynchronous readiness, stable provider identifiers, and deletion before enabling paid workflows. The pre-audit code could persist or bill on failed provisioning.
