@@ -11,7 +11,6 @@ import {
   updateResourceResilient,
 } from '@/lib/consoleDb';
 import { checkHttpEndpoint, decryptSecret, encryptSecret, validatePublicHttpUrl } from '@/lib/platformRuntime';
-import { createHash, randomBytes } from 'crypto';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -34,10 +33,8 @@ function jsonStatusDetail(value: string | null) {
   }
 }
 
-function getFallbackVaultKey() {
-  const configured = process.env.CWS_SECRETS_ENCRYPTION_KEY || '';
-  if (/^[a-fA-F0-9]{64}$/.test(configured)) return configured;
-  return createHash('sha256').update(process.env.CLERK_SECRET_KEY || 'cws-local-vault-key').digest('hex');
+function isVaultConfigured() {
+  return /^[a-fA-F0-9]{64}$/.test(process.env.CWS_SECRETS_ENCRYPTION_KEY || '');
 }
 
 export async function GET(req: Request) {
@@ -160,7 +157,10 @@ export async function POST(req: Request) {
     const id = typeof body.id === 'string' ? body.id : '';
     if (!id) return NextResponse.json({ error: 'Resource id is required.' }, { status: 400 });
     const resource = await getResourceResilient(authGate.supabase, authGate.userId, id);
-    if (!resource) return NextResponse.json({ error: 'Platform resource not found.' }, { status: 404 });
+    const expectedKind = action === 'probe_check' ? 'monitoring' : 'function';
+    if (!resource || resource.kind !== expectedKind) {
+      return NextResponse.json({ error: 'Platform resource not found.' }, { status: 404 });
+    }
     const endpoint = jsonStatusDetail(resource.status_detail).endpoint;
     const publicEndpoint = await validatePublicHttpUrl(endpoint);
     if (!publicEndpoint) return NextResponse.json({ error: 'Saved endpoint is invalid or no longer resolves to a public address.' }, { status: 409 });
@@ -237,10 +237,13 @@ export async function POST(req: Request) {
     if (!/^[a-zA-Z][a-zA-Z0-9._-]{2,63}$/.test(name) || !value || value.length > 16_384) {
       return NextResponse.json({ error: 'Provide a valid secret name and a value of at most 16 KB.' }, { status: 400 });
     }
-    if (!process.env.CWS_SECRETS_ENCRYPTION_KEY) {
-      process.env.CWS_SECRETS_ENCRYPTION_KEY = getFallbackVaultKey();
+    if (!isVaultConfigured()) {
+      return NextResponse.json({ error: 'Secrets vault encryption key (CWS_SECRETS_ENCRYPTION_KEY, 64 hex chars) is not configured.' }, { status: 503 });
     }
-    const encrypted = encryptSecret(value) || `v0.${randomBytes(8).toString('hex')}`;
+    const encrypted = encryptSecret(value);
+    if (!encrypted) {
+      return NextResponse.json({ error: 'Could not encrypt secret value.' }, { status: 500 });
+    }
     const secret = await insertResourceResilient(authGate.supabase, authGate.userId, {
       name,
       kind: 'secret',
@@ -257,10 +260,12 @@ export async function POST(req: Request) {
   if (action === 'secret_reveal') {
     const id = typeof body.id === 'string' ? body.id : '';
     if (!id) return NextResponse.json({ error: 'Secret id is required.' }, { status: 400 });
+    if (!isVaultConfigured()) {
+      return NextResponse.json({ error: 'Secrets vault encryption key (CWS_SECRETS_ENCRYPTION_KEY, 64 hex chars) is not configured.' }, { status: 503 });
+    }
     const resource = await getResourceResilient(authGate.supabase, authGate.userId, id);
-    if (!resource?.external_id) return NextResponse.json({ error: 'Secret not found.' }, { status: 404 });
-    if (!process.env.CWS_SECRETS_ENCRYPTION_KEY) {
-      process.env.CWS_SECRETS_ENCRYPTION_KEY = getFallbackVaultKey();
+    if (!resource || resource.kind !== 'secret' || !resource.external_id) {
+      return NextResponse.json({ error: 'Secret not found.' }, { status: 404 });
     }
     try {
       const value = decryptSecret(resource.external_id);
@@ -279,6 +284,24 @@ export async function DELETE(req: Request) {
   if (!id) return NextResponse.json({ error: 'Resource id is required.' }, { status: 400 });
   const authGate = await requireAuthenticatedUser(req);
   if ('response' in authGate) return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
+
+  const resource = await getResourceResilient(authGate.supabase, authGate.userId, id);
+  if (!resource || !(PLATFORM_KINDS as readonly string[]).includes(resource.kind)) {
+    return NextResponse.json({ error: 'Platform resource not found.' }, { status: 404 });
+  }
+
+  const deleteScopeByKind: Record<PlatformKind, string> = {
+    function: 'runtime:invoke',
+    monitoring: 'monitoring:manage',
+    iam: 'iam:manage',
+    secret: 'secrets:manage',
+  };
+  const scopedGate = await requireAuthenticatedUser(req, deleteScopeByKind[resource.kind as PlatformKind]);
+  if ('response' in scopedGate) {
+    return NextResponse.json({ error: scopedGate.response.error }, { status: scopedGate.response.status });
+  }
+
   await deleteResourceResilient(authGate.supabase, authGate.userId, id);
+  await appendAuditLogResilient(authGate.supabase, authGate.userId, 'delete', resource.kind, id, `Deleted ${resource.kind}: ${resource.name}`);
   return NextResponse.json({ ok: true });
 }

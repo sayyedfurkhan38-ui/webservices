@@ -1,5 +1,4 @@
 import { randomBytes } from 'crypto';
-import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 import { getServiceRoleClient } from '@/lib/apiWallet';
 
@@ -94,15 +93,10 @@ export async function POST(request: Request) {
   const answers: number[] = rawAnswers;
 
   const serviceClient = getServiceRoleClient();
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const scoringClient = serviceClient || (url && anonKey
-    ? createClient(url, anonKey, { auth: { autoRefreshToken: false, persistSession: false } })
-    : null);
-  if (!scoringClient) {
+  if (!serviceClient) {
     return NextResponse.json({ error: 'Exam scoring is temporarily unavailable.' }, { status: 503 });
   }
-  const { data: questions, error: questionError } = await scoringClient
+  const { data: questions, error: questionError } = await serviceClient
     .from('exam_questions')
     .select('correct_index, options')
     .eq('course_slug', body.course_slug)

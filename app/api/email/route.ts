@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
-import { randomUUID } from 'crypto';
 import { requirePositiveWallet } from '@/lib/apiWallet';
 import { appendAuditLogResilient } from '@/lib/consoleDb';
+import { isProviderError } from '@/lib/providers/http';
+import { sendResendEmail } from '@/lib/providers/resend';
 
 interface EmailBody {
   to?: string;
   subject?: string;
   text?: string;
-  test_mode?: boolean;
 }
 
 export async function POST(req: Request) {
@@ -18,7 +18,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  const testMode = Boolean(body.test_mode);
   const authGate = await requirePositiveWallet(req, 'messaging:send', { allowZero: true });
   if ('response' in authGate) return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
 
@@ -32,28 +31,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Subject (max 200 characters) and message (max 10,000 characters) are required.' }, { status: 400 });
   }
 
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL;
-  let messageId = `cws-msg-${randomUUID().slice(0, 12)}`;
-  let status = 'queued_sandbox';
-
-  if (!testMode && apiKey && from) {
-    try {
-      const response = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-        body: JSON.stringify({ from, to: [to], subject, text }),
-        cache: 'no-store',
-        signal: AbortSignal.timeout(15000),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (response.ok && typeof result.id === 'string') {
-        messageId = result.id;
-        status = 'accepted';
-      }
-    } catch {
-      // Keep graceful sandbox log
+  let sent;
+  try {
+    sent = await sendResendEmail({ to, subject, text });
+  } catch (error) {
+    if (isProviderError(error)) {
+      return NextResponse.json(
+        { error: error.message, provider: error.provider, missing: error.missingEnv },
+        { status: error.status }
+      );
     }
+    return NextResponse.json({ error: 'Resend email delivery failed.' }, { status: 502 });
   }
 
   await appendAuditLogResilient(
@@ -61,9 +49,9 @@ export async function POST(req: Request) {
     authGate.userId,
     'send',
     'email',
-    messageId,
-    `Email ${status === 'accepted' ? 'sent' : 'logged (sandbox)'} to ${to} — ${subject}`
+    sent.id,
+    `Email accepted by Resend for ${to} — ${subject}`
   );
 
-  return NextResponse.json({ id: messageId, status }, { status: 201 });
+  return NextResponse.json(sent, { status: 201 });
 }

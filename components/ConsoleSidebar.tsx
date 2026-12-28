@@ -74,6 +74,12 @@ const AWS_NAV: NavItem[] = [
     icon: Settings,
   },
   {
+    href: '/console/operations',
+    label: 'Operations & Support',
+    subtitle: 'Providers, Projects, Budgets, Tickets',
+    icon: Layers,
+  },
+  {
     href: '/console/billing',
     label: 'Billing & Cost Explorer',
     subtitle: 'Razorpay Top-Up, Metering, GST',

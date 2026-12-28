@@ -50,7 +50,9 @@ export async function POST() {
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const razorpayKey = process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
   const razorpaySecret = process.env.RAZORPAY_KEY_SECRET;
-  const computeToken = process.env.E2E_API_TOKEN;
+  const computeConfigured = Boolean(
+    process.env.E2E_API_KEY?.trim() && process.env.E2E_API_TOKEN?.trim() && process.env.E2E_PROJECT_ID?.trim()
+  );
   const cloudflareAccount = process.env.CLOUDFLARE_ACCOUNT_ID;
   const cloudflareToken = process.env.CLOUDFLARE_API_TOKEN;
   const r2Credentials = getR2Credentials();
@@ -63,15 +65,15 @@ export async function POST() {
   const resendFrom = process.env.RESEND_FROM_EMAIL;
 
   const checks = await Promise.all([
-    probe('control-plane-db', 'CWS Control Plane Database', Boolean(supabaseUrl && supabaseKey), async () => {
+    probe('control-plane-db', 'Supabase Control Plane Database', Boolean(supabaseUrl && supabaseKey), async () => {
       const supabase = getServiceRoleClient();
       if (!supabase) return { ok: false, detail: 'Managed data service could not be initialized.' };
       const { error } = await supabase.from('profiles').select('id').eq('id', userId).maybeSingle();
       return { ok: !error, detail: error ? 'Database query failed.' : 'Live profile query succeeded.' };
     }),
-    probe('managed-sql', 'CWS Managed SQL Engine', Boolean(neonKey), async () =>
+    probe('managed-sql', 'Neon PostgreSQL', Boolean(neonKey), async () =>
       providerGet('https://console.neon.tech/api/v2/projects?limit=1', { Authorization: `Bearer ${neonKey}` })),
-    probe('managed-cache', 'CWS Managed Cache Engine', Boolean(upstashKey && upstashEmail), async () =>
+    probe('managed-cache', 'Upstash Redis', Boolean(upstashKey && upstashEmail), async () =>
       providerGet('https://api.upstash.com/v2/redis/databases', {
         Authorization: `Basic ${Buffer.from(`${upstashEmail}:${upstashKey}`).toString('base64')}`,
       })),
@@ -79,8 +81,16 @@ export async function POST() {
       providerGet('https://api.razorpay.com/v1/orders?count=1', {
         Authorization: `Basic ${Buffer.from(`${razorpayKey}:${razorpaySecret}`).toString('base64')}`,
       })),
-    probe('compute', 'CWS Compute & GPU Fabric', Boolean(computeToken), async () =>
-      providerGet('https://api.cloud.e2enetworks.com/v1/instances', { Authorization: `Bearer ${computeToken}` })),
+    probe('compute', 'E2E Networks Compute & GPU Fabric', computeConfigured, async () => {
+      const params = new URLSearchParams({
+        apikey: process.env.E2E_API_KEY!.trim(),
+        project_id: process.env.E2E_PROJECT_ID!.trim(),
+        location: (process.env.E2E_LOCATION || 'Delhi').trim(),
+      });
+      return providerGet(`https://api.e2enetworks.com/myaccount/api/v1/nodes/?${params.toString()}`, {
+        Authorization: `Bearer ${process.env.E2E_API_TOKEN!.trim()}`,
+      });
+    }),
     probe('storage', 'CWS S3 Object Storage Core', Boolean(cloudflareAccount && (r2Credentials || cloudflareToken)), async () => {
       if (r2Credentials) {
         const response = await requestR2(cloudflareAccount!, r2Credentials, 'GET');

@@ -1,12 +1,17 @@
 import { NextResponse } from 'next/server';
-import { randomBytes, randomUUID } from 'crypto';
 import { requireAuthenticatedUser, requirePositiveWallet } from '@/lib/apiWallet';
 import {
+  appendAuditLogResilient,
   deleteResourceResilient,
   getResourceResilient,
   insertResourceResilient,
+  listResourcesResilient,
   recordUsageResilient,
 } from '@/lib/consoleDb';
+import { createNeonPostgresProject, deleteNeonProject } from '@/lib/providers/neon';
+import { isProviderError } from '@/lib/providers/http';
+
+export const dynamic = 'force-dynamic';
 
 const HOURLY_RATE = 4.9;
 const REGIONS = new Set(['aws-ap-southeast-1', 'aws-ap-southeast-2', 'aws-us-east-1', 'aws-us-west-2', 'aws-eu-central-1']);
@@ -14,8 +19,14 @@ const REGIONS = new Set(['aws-ap-southeast-1', 'aws-ap-southeast-2', 'aws-us-eas
 interface DatabaseBody {
   name?: string;
   region?: string;
-  engine?: 'postgres' | 'vector';
-  test_mode?: boolean;
+  engine?: string;
+}
+
+export async function GET(req: Request) {
+  const authGate = await requireAuthenticatedUser(req, 'database:write');
+  if ('response' in authGate) return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
+  const resources = await listResourcesResilient(authGate.supabase, authGate.userId, { kinds: ['database'] });
+  return NextResponse.json({ resources }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
 
 export async function POST(req: Request) {
@@ -26,95 +37,95 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  const testMode = Boolean(body.test_mode);
-  const authGate = await requirePositiveWallet(req, 'database:write', { allowZero: testMode });
+  const authGate = await requirePositiveWallet(req, 'database:write');
   if ('response' in authGate) {
     return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
   }
 
+  const requestedEngine = (body.engine || 'postgres').trim().toLowerCase();
+  if (requestedEngine !== 'postgres' && requestedEngine !== 'vector') {
+    return NextResponse.json(
+      { error: `Engine "${requestedEngine}" is NOT AVAILABLE. Neon supports PostgreSQL only (with optional pgvector extension).` },
+      { status: 400 }
+    );
+  }
+  const engine = requestedEngine === 'vector' ? 'vector' : 'postgres';
+
   const name = (body.name || '').trim();
   const region = (body.region || 'aws-ap-southeast-1').trim();
-  const engine = body.engine === 'vector' ? 'vector' : 'postgres';
   if (!/^[a-zA-Z][a-zA-Z0-9_-]{2,39}$/.test(name)) {
     return NextResponse.json({ error: 'Name must be 3-40 characters and start with a letter.' }, { status: 400 });
   }
   if (!REGIONS.has(region)) return NextResponse.json({ error: 'Unsupported database region.' }, { status: 400 });
 
-  const hourly = testMode ? 0 : HOURLY_RATE;
-  if (!testMode && authGate.wallet.balance < hourly) {
+  if (authGate.wallet.auto_paused || authGate.wallet.balance < HOURLY_RATE) {
     return NextResponse.json({
-      error: `A minimum wallet balance of ₹${HOURLY_RATE.toFixed(2)} is required. Top up via Razorpay in Billing or enable Sandbox Test-Launch.`,
+      error: `A minimum wallet balance of ₹${HOURLY_RATE.toFixed(2)} is required. Top up via Razorpay in Billing.`,
     }, { status: 402 });
   }
 
-  const apiKey = process.env.NEON_API_KEY;
-  let projectId = `cws-sql-${randomUUID().slice(0, 8)}`;
-  let connectionUri = `postgresql://cws_admin:${randomBytes(12).toString('base64url')}@${name.toLowerCase()}.${region}.db.crunchwebservices.internal/cwsdb?sslmode=require`;
-  let detail = engine === 'vector' ? 'CWS Vector DB (pgvector)' : 'CWS Managed SQL · PostgreSQL 16';
-
-  if (!testMode && apiKey) {
-    try {
-      const createResponse = await fetch('https://console.neon.tech/api/v2/projects', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-        body: JSON.stringify({ project: { name, region_id: region } }),
-        cache: 'no-store',
-        signal: AbortSignal.timeout(15000),
-      });
-      const created = await createResponse.json().catch(() => ({}));
-      if (createResponse.ok && created.project?.id) {
-        projectId = String(created.project.id);
-        const branchId = String(created.branch?.id || '');
-        const databaseName = String(created.databases?.[0]?.name || 'cwsdb');
-        if (branchId) {
-          const roleRes = await fetch(
-            `https://console.neon.tech/api/v2/projects/${encodeURIComponent(projectId)}/branches/${encodeURIComponent(branchId)}/roles`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-              body: JSON.stringify({ role: { name: `cws_${name.toLowerCase().replace(/[^a-z0-9_]/g, '_')}` } }),
-              cache: 'no-store',
-              signal: AbortSignal.timeout(12000),
-            }
-          );
-          const roleJson = await roleRes.json().catch(() => ({}));
-          const endpoint = created.endpoints?.find((item: { host?: unknown }) => typeof item.host === 'string');
-          if (roleRes.ok && roleJson.role?.name && roleJson.role?.password && endpoint?.host) {
-            connectionUri = `postgresql://${encodeURIComponent(roleJson.role.name)}:${encodeURIComponent(roleJson.role.password)}@${endpoint.host}/${encodeURIComponent(databaseName)}?sslmode=require`;
-            detail = `${detail} · active`;
-          }
-        }
-      }
-    } catch {
-      detail = `${detail} · sandbox provisioned`;
+  let project;
+  try {
+    project = await createNeonPostgresProject(name, region);
+  } catch (error) {
+    if (isProviderError(error)) {
+      return NextResponse.json(
+        { error: error.message, provider: error.provider, missing: error.missingEnv },
+        { status: error.status }
+      );
     }
-  } else {
-    detail = testMode ? `${detail} · sandbox test-launch` : `${detail} · ready`;
+    return NextResponse.json({ error: 'Neon PostgreSQL provisioning failed.' }, { status: 502 });
   }
 
-  const resource = await insertResourceResilient(authGate.supabase, authGate.userId, {
-    name,
-    kind: 'database',
-    region,
-    size: engine === 'vector' ? 'Vector DB (pgvector)' : 'Managed PostgreSQL',
-    hourly_rate: hourly,
-    status: 'running',
-    status_detail: detail,
-    external_id: projectId,
-  });
+  const pgVersion = project.pg_version ? `PostgreSQL ${project.pg_version}` : 'PostgreSQL';
+  const detail = engine === 'vector'
+    ? `Neon ${pgVersion} · Run CREATE EXTENSION vector; after connecting`
+    : `Neon ${pgVersion} · active`;
 
-  if (!testMode && hourly > 0) {
+  let resource;
+  try {
+    resource = await insertResourceResilient(authGate.supabase, authGate.userId, {
+      name,
+      kind: 'database',
+      region,
+      size: engine === 'vector' ? `Neon ${pgVersion} (pgvector-ready)` : `Neon ${pgVersion}`,
+      hourly_rate: HOURLY_RATE,
+      status: 'running',
+      status_detail: detail,
+      external_id: project.id,
+    });
+  } catch (error) {
+    return NextResponse.json({
+      error: error instanceof Error ? error.message : 'Neon database created but database persistence failed.',
+      provider_resource_id: project.id,
+      reconciliation_required: true,
+    }, { status: 503 });
+  }
+
+  try {
     await recordUsageResilient(authGate.supabase, authGate.userId, {
-      amount: hourly,
-      description: `Launch managed database ${name} — first hour`,
+      amount: HOURLY_RATE,
+      description: `Launch Neon database ${name} — first hour`,
       service: 'database',
       quantity: 1,
       unit: 'hour',
       resource_id: resource.id,
+      idempotency_key: `launch:${resource.id}:hour1`,
     });
+  } catch (billingError) {
+    console.error('Neon database provisioned but wallet charge failed.', { resourceId: resource.id, billingError });
+    return NextResponse.json({
+      resource,
+      connection_uri: project.connection_uri || '',
+      billing_warning: 'Database provisioned, but first-hour wallet charge could not be confirmed.',
+    }, { status: 201 });
   }
 
-  return NextResponse.json({ resource, connection_uri: connectionUri }, { status: 201 });
+  return NextResponse.json({
+    resource,
+    connection_uri: project.connection_uri || '',
+    note: engine === 'vector' ? 'Enable pgvector by running: CREATE EXTENSION IF NOT EXISTS vector;' : undefined,
+  }, { status: 201 });
 }
 
 export async function DELETE(req: Request) {
@@ -127,21 +138,23 @@ export async function DELETE(req: Request) {
   if (!resource || resource.kind !== 'database') {
     return NextResponse.json({ error: 'Database resource not found.' }, { status: 404 });
   }
+  if (!resource.external_id || resource.external_id.startsWith('cws-sql-')) {
+    return NextResponse.json({ error: 'Database does not have a verified Neon project ID.' }, { status: 409 });
+  }
 
-  const apiKey = process.env.NEON_API_KEY;
-  if (apiKey && resource.external_id && !resource.external_id.startsWith('cws-sql-')) {
-    try {
-      await fetch(`https://console.neon.tech/api/v2/projects/${encodeURIComponent(resource.external_id)}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${apiKey}` },
-        cache: 'no-store',
-        signal: AbortSignal.timeout(10000),
-      });
-    } catch {
-      // Proceed with removing local record
+  try {
+    await deleteNeonProject(resource.external_id);
+  } catch (error) {
+    if (isProviderError(error)) {
+      return NextResponse.json(
+        { error: error.message, provider: error.provider, missing: error.missingEnv },
+        { status: error.status }
+      );
     }
+    return NextResponse.json({ error: 'Could not delete Neon database project.' }, { status: 502 });
   }
 
   await deleteResourceResilient(authGate.supabase, authGate.userId, id);
+  await appendAuditLogResilient(authGate.supabase, authGate.userId, 'delete', 'database', id, `Deleted Neon project ${resource.name}`);
   return NextResponse.json({ ok: true });
 }

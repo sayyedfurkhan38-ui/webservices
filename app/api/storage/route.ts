@@ -1,17 +1,29 @@
 import { NextResponse } from 'next/server';
 import { requireAuthenticatedUser, requirePositiveWallet } from '@/lib/apiWallet';
 import {
+  appendAuditLogResilient,
   deleteResourceResilient,
   getResourceResilient,
   insertResourceResilient,
   listResourcesResilient,
 } from '@/lib/consoleDb';
-import { getR2Credentials, requestR2 } from '@/lib/r2';
+import { createR2Bucket, deleteR2Bucket } from '@/lib/providers/cloudflare';
+import { isProviderError } from '@/lib/providers/http';
+
+export const dynamic = 'force-dynamic';
 
 interface BucketBody {
   name?: string;
   tier?: 'standard' | 'archive';
-  test_mode?: boolean;
+}
+
+export async function GET(req: Request) {
+  const authGate = await requireAuthenticatedUser(req, 'storage:write');
+  if ('response' in authGate) {
+    return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
+  }
+  const buckets = await listResourcesResilient(authGate.supabase, authGate.userId, { kinds: ['storage'] });
+  return NextResponse.json({ resources: buckets }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
 
 export async function POST(req: Request) {
@@ -29,7 +41,6 @@ export async function POST(req: Request) {
 
   const name = (body.name || '').trim().toLowerCase();
   const tier = body.tier === 'archive' ? 'archive' : 'standard';
-  const testMode = Boolean(body.test_mode);
 
   if (!/^[a-z0-9][a-z0-9.-]{2,58}$/.test(name)) {
     return NextResponse.json(
@@ -43,45 +54,38 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: `Bucket "${name}" already exists` }, { status: 409 });
   }
 
-  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-  const providerToken = process.env.CLOUDFLARE_API_TOKEN;
-  const r2Credentials = getR2Credentials();
-  let detail = `CWS S3 Object Storage Core · ${tier}${testMode ? ' · sandbox' : ''}`;
-
-  if (!testMode && accountId && (providerToken || r2Credentials)) {
-    try {
-      if (providerToken) {
-        const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/r2/buckets`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${providerToken}` },
-          body: JSON.stringify({ name, storageClass: tier === 'archive' ? 'InfrequentAccess' : 'Standard' }),
-          signal: AbortSignal.timeout(12000),
-        });
-        const json = await res.json().catch(() => ({}));
-        if (res.ok && json.success === true) {
-          detail = `CWS S3 Object Storage Core · ${tier} · active`;
-        }
-      } else if (r2Credentials) {
-        const response = await requestR2(accountId, r2Credentials, 'PUT', name);
-        if (response.ok) {
-          detail = `CWS S3 Object Storage Core · ${tier} · active`;
-        }
-      }
-    } catch {
-      // Keep graceful persistence in control plane DB
+  let created;
+  try {
+    created = await createR2Bucket(name, tier);
+  } catch (error) {
+    if (isProviderError(error)) {
+      return NextResponse.json(
+        { error: error.message, provider: error.provider, missing: error.missingEnv },
+        { status: error.status }
+      );
     }
+    return NextResponse.json({ error: 'Cloudflare R2 bucket creation failed.' }, { status: 502 });
   }
 
-  const resource = await insertResourceResilient(authGate.supabase, authGate.userId, {
-    name,
-    kind: 'storage',
-    region: 'auto',
-    size: tier === 'archive' ? 'Archive · 0 GB' : 'Standard · 0 GB',
-    hourly_rate: 0,
-    status: 'running',
-    status_detail: detail,
-    external_id: name,
-  });
+  let resource;
+  try {
+    resource = await insertResourceResilient(authGate.supabase, authGate.userId, {
+      name,
+      kind: 'storage',
+      region: 'auto',
+      size: tier === 'archive' ? 'Archive (R2 IA)' : 'Standard (R2)',
+      hourly_rate: 0,
+      status: 'running',
+      status_detail: `Cloudflare R2 · ${tier} · provisioned via ${created.via}`,
+      external_id: created.bucket,
+    });
+  } catch (error) {
+    return NextResponse.json({
+      error: error instanceof Error ? error.message : 'Bucket provisioned in R2 but database persistence failed.',
+      provider_resource_id: created.bucket,
+      reconciliation_required: true,
+    }, { status: 503 });
+  }
 
   return NextResponse.json({ resource, monthly_per_gb: 2.1 }, { status: 201 });
 }
@@ -100,25 +104,19 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: 'Bucket not found.' }, { status: 404 });
   }
 
-  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-  const providerToken = process.env.CLOUDFLARE_API_TOKEN;
-  const r2Credentials = getR2Credentials();
-  if (accountId && (providerToken || r2Credentials) && bucket.external_id) {
-    try {
-      if (providerToken) {
-        await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/r2/buckets/${encodeURIComponent(bucket.external_id)}`, {
-          method: 'DELETE',
-          headers: { Authorization: `Bearer ${providerToken}` },
-          signal: AbortSignal.timeout(10000),
-        });
-      } else if (r2Credentials) {
-        await requestR2(accountId, r2Credentials, 'DELETE', bucket.external_id);
-      }
-    } catch {
-      // Remove record cleanly regardless of remote timeout
+  try {
+    await deleteR2Bucket(bucket.external_id || bucket.name);
+  } catch (error) {
+    if (isProviderError(error)) {
+      return NextResponse.json(
+        { error: error.message, provider: error.provider, missing: error.missingEnv },
+        { status: error.status }
+      );
     }
+    return NextResponse.json({ error: 'Cloudflare R2 bucket deletion failed.' }, { status: 502 });
   }
 
   await deleteResourceResilient(authGate.supabase, authGate.userId, id);
+  await appendAuditLogResilient(authGate.supabase, authGate.userId, 'delete', 'storage', id, `Deleted R2 bucket ${bucket.name}`);
   return NextResponse.json({ ok: true });
 }

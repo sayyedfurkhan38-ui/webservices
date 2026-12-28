@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Loader2, Send, Sparkles, Wallet } from 'lucide-react';
 import { useConsoleData } from '@/hooks/useConsoleData';
 
@@ -26,7 +26,21 @@ export default function AiPlaygroundPage() {
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [catalogStatus, setCatalogStatus] = useState<{ source: string; count: number } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/ai/models', { cache: 'no-store' })
+      .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+      .then(({ ok, data }) => {
+        if (!active || !ok || !data) return;
+        const count = Array.isArray(data.models) ? data.models.length : 0;
+        setCatalogStatus({ source: String(data.source || 'unknown'), count });
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   const send = async () => {
     const text = input.trim();
@@ -97,7 +111,8 @@ export default function AiPlaygroundPage() {
       </header>
 
       <p className="mb-3 text-xs text-slate-600">
-        {activeModel?.label} — wallet charges are billed per token via the CWS AI Inference Engine, converted at ₹88/USD.
+        {activeModel?.label} — wallet charges are billed strictly from provider-reported token cost (₹88/USD).
+        {catalogStatus ? ` · Catalog: ${catalogStatus.count} models (${catalogStatus.source})` : ''}
       </p>
 
       <div

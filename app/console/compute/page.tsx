@@ -26,14 +26,13 @@ export default function ComputePage() {
   const [name, setName] = useState('');
   const [size, setSize] = useState(VM_SIZES[0]);
   const [region, setRegion] = useState(REGIONS[0]);
-  const [testMode, setTestMode] = useState(true);
   const [launching, setLaunching] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const computeResources = resources.filter((r) => r.kind === 'compute' || r.kind === 'gpu');
   const sizes = type === 'vm' ? VM_SIZES : GPU_SIZES;
   const rates = type === 'vm' ? VM_RATES : GPU_RATES;
-  const hourly = testMode ? 0 : (rates[size] ?? 0);
+  const hourly = rates[size] ?? 0;
 
   const launch = async () => {
     const trimmedName = name.trim();
@@ -52,7 +51,6 @@ export default function ComputePage() {
           type,
           size,
           region: region.split(' ')[0],
-          test_mode: testMode,
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -61,7 +59,7 @@ export default function ComputePage() {
       } else {
         setMessage({
           ok: true,
-          text: `${json.resource.name} launched${testMode ? ' in Sandbox mode (₹0/hr)' : ' — first hour billed to wallet'}.`,
+          text: `${json.resource.name} provisioned on E2E Networks — first hour billed to wallet.`,
         });
         setName('');
         await refresh();
@@ -138,11 +136,6 @@ export default function ComputePage() {
               <option key={r} value={r} className="bg-[#0a0d16]">{r}</option>
             ))}
           </select>
-
-          <label className="mt-4 flex items-center gap-2 rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-slate-300">
-            <input type="checkbox" checked={testMode} onChange={(e) => setTestMode(e.target.checked)} className="accent-cyan-400" />
-            Sandbox Test-Launch (₹0/hr · bypasses wallet check)
-          </label>
 
           <div className="mt-4 flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.04] px-4 py-3 text-sm">
             <span className="text-slate-400">First hour charge</span>

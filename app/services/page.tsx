@@ -83,7 +83,8 @@ export default function ServicesPage() {
                     <thead className="bg-white/[0.04] text-left text-xs uppercase tracking-wider text-slate-500">
                       <tr>
                         <th className="px-4 py-3 font-medium">Service</th>
-                        <th className="hidden px-4 py-3 font-medium md:table-cell">Description</th>
+                        <th className="hidden px-4 py-3 font-medium md:table-cell">Provider &amp; Status</th>
+                        <th className="hidden px-4 py-3 font-medium lg:table-cell">Description</th>
                         <th className="px-4 py-3 text-right font-medium">Pay-as-you-go</th>
                         <th className="px-4 py-3 text-right font-medium">Action</th>
                       </tr>
@@ -91,6 +92,12 @@ export default function ServicesPage() {
                     <tbody className="divide-y divide-white/5">
                       {cat.items.map((item) => {
                         const serviceHref = `/console?service=${serviceSlug(item.name)}&category=${cat.id}`;
+                        const statusStyle = item.readiness === 'PARTIALLY_LIVE'
+                          ? 'bg-cyan-400/10 text-cyan-300 border-cyan-400/20'
+                          : item.readiness === 'BLOCKED'
+                            ? 'bg-amber-400/10 text-amber-300 border-amber-400/20'
+                            : 'bg-slate-400/10 text-slate-400 border-slate-400/20';
+                        const statusLabel = item.readiness.replace('_', ' ');
                         return (
                         <tr
                           key={item.name}
@@ -114,9 +121,22 @@ export default function ServicesPage() {
                                 <Zap className="mr-1 h-3 w-3" />popular
                               </span>
                             )}
-                            <span className="mt-0.5 block text-[12px] font-normal text-slate-500 md:hidden">{item.desc}</span>
+                            {item.isVariant && (
+                              <span className="ml-2 inline-flex items-center rounded-full border border-white/10 px-2 py-0.5 text-[10px] font-medium text-slate-500">
+                                variant
+                              </span>
+                            )}
+                            <span className="mt-0.5 block text-[12px] font-normal text-slate-500 md:hidden">
+                              {item.provider} · {statusLabel}
+                            </span>
                           </td>
-                          <td className="hidden px-4 py-3 text-slate-500 md:table-cell">{item.desc}</td>
+                          <td className="hidden px-4 py-3 md:table-cell">
+                            <div className="text-xs text-slate-300">{item.provider}</div>
+                            <span className={`mt-1 inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusStyle}`}>
+                              {statusLabel}
+                            </span>
+                          </td>
+                          <td className="hidden px-4 py-3 text-slate-500 lg:table-cell">{item.desc}</td>
                           <td className="px-4 py-3 text-right font-mono text-[13px] text-emerald-400">{item.price}</td>
                           <td className="px-4 py-3 text-right">
                             <Link

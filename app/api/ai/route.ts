@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requirePositiveWallet } from '@/lib/apiWallet';
 import { recordUsageResilient } from '@/lib/consoleDb';
+import { checkRateLimit, clientRateLimitKey } from '@/lib/rateLimit';
 
 interface ChatBody {
   messages?: { role: 'user' | 'assistant'; content: string }[];
@@ -8,6 +9,7 @@ interface ChatBody {
 }
 
 interface OpenRouterResponse {
+  id?: unknown;
   choices?: { message?: { content?: unknown } }[];
   usage?: { prompt_tokens?: unknown; completion_tokens?: unknown; cost?: unknown };
 }
@@ -24,6 +26,13 @@ const USD_TO_INR_RATE = 88;
 export async function POST(req: Request) {
   const authGate = await requirePositiveWallet(req, 'ai:invoke');
   if ('response' in authGate) return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
+  const limit = checkRateLimit(clientRateLimitKey(req, 'ai:invoke', authGate.userId), 30, 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: 'Too many AI requests. Please retry shortly.' },
+      { status: 429, headers: { 'Retry-After': String(Math.max(1, Math.ceil((limit.resetAtMs - Date.now()) / 1000))) } }
+    );
+  }
   let body: ChatBody;
   try {
     body = await req.json();
@@ -96,7 +105,7 @@ export async function POST(req: Request) {
         'HTTP-Referer': 'https://crunchwebservices.com',
         'X-OpenRouter-Title': 'CrunchWebServices AI',
       },
-      body: JSON.stringify({ model, messages, max_tokens: 1024 }),
+      body: JSON.stringify({ model, messages, max_tokens: 1024, usage: { include: true } }),
       signal: AbortSignal.timeout(30_000),
     });
     json = await providerResponse.json().catch(() => ({})) as OpenRouterResponse;
@@ -130,6 +139,7 @@ export async function POST(req: Request) {
     : 0;
   if (costInr > 0) {
     try {
+      const generationId = typeof json?.id === 'string' && json.id.trim() ? `openrouter:${json.id.trim()}` : null;
       await recordUsageResilient(authGate.supabase, authGate.userId, {
         amount: costInr,
         description: `GenAI ${MODELS[model]} — ${usageIn + usageOut} tokens`,
@@ -137,6 +147,7 @@ export async function POST(req: Request) {
         quantity: Math.max(usageIn + usageOut, 1),
         unit: 'token',
         resource_id: null,
+        idempotency_key: generationId,
       });
     } catch (error) {
       console.error('CWS AI inference wallet charge could not be confirmed.', error);

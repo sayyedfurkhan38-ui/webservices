@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
 import { auth } from '@clerk/nextjs/server';
+import { checkRateLimit, clientRateLimitKey } from '@/lib/rateLimit';
 
 export const runtime = 'nodejs';
 
@@ -13,6 +14,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Signed-in console session required.' }, { status: 401 });
   }
   if (!userId) return NextResponse.json({ error: 'Signed-in console session required.' }, { status: 401 });
+  const limit = checkRateLimit(clientRateLimitKey(request, 'razorpay:order', userId), 10, 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: 'Too many payment order requests. Please wait before retrying.' },
+      { status: 429, headers: { 'Retry-After': String(Math.max(1, Math.ceil((limit.resetAtMs - Date.now()) / 1000))) } }
+    );
+  }
 
   const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID;
   const keySecret = process.env.RAZORPAY_KEY_SECRET;

@@ -121,8 +121,8 @@ export function isClerkConfigured(): boolean {
 }
 
 export function getResilientSupabaseClient(): SupabaseClient | null {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (!url || !key) return null;
   try {
     return createClient(url, key, {
@@ -394,11 +394,8 @@ export async function insertResourceResilient(
   };
 
   if (supabase) {
-    const preferredOrder: ('resources' | 'cloud_resources')[] =
-      input.kind === 'storage' || input.kind === 'cdn'
-        ? ['resources', 'cloud_resources']
-        : ['resources', 'cloud_resources'];
-    for (const table of preferredOrder) {
+    let lastError: string | null = null;
+    for (const table of ['resources', 'cloud_resources'] as const) {
       try {
         const { data, error } = await supabase.from(table).insert(row).select('*').single();
         if (!error && data) {
@@ -407,10 +404,16 @@ export async function insertResourceResilient(
           await appendAuditLogResilient(supabase, userId, 'create', input.kind, saved.id, `Created ${input.kind}: ${input.name}`);
           return saved;
         }
-      } catch {
-        // Try next table
+        if (error) lastError = error.message;
+      } catch (err) {
+        lastError = err instanceof Error ? err.message : 'Database insert failed';
       }
     }
+    throw new Error(`Could not persist ${input.kind} resource to Supabase${lastError ? `: ${lastError}` : '.'}`);
+  }
+
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Supabase service-role persistence is not configured; refusing to record a non-persistent resource.');
   }
 
   const fallback: CloudResource & { user_id: string } = {
@@ -548,60 +551,53 @@ export async function recordUsageResilient(
     quantity?: number;
     unit?: string;
     resource_id?: string | null;
+    idempotency_key?: string | null;
   }
-): Promise<{ balance: number; auto_paused: boolean }> {
+): Promise<{ balance: number; auto_paused: boolean; already_processed?: boolean }> {
   if (supabase) {
-    try {
-      const { data, error } = await supabase.rpc('record_wallet_usage', {
-        p_user_id: userId,
-        p_amount: params.amount,
-        p_description: params.description,
-        p_service: params.service,
-        p_quantity: params.quantity ?? 1,
-        p_unit: params.unit ?? 'charge',
-        p_resource_id: params.resource_id ?? null,
-      });
-      if (!error && data && typeof data.balance !== 'undefined') {
-        const balance = Number(data.balance);
-        const autoPaused = Boolean(data.auto_paused);
-        const wallet = getMemoryWallet(userId);
-        wallet.balance = balance;
-        wallet.auto_paused = autoPaused;
-        wallet.updated_at = new Date().toISOString();
-        return { balance, auto_paused: autoPaused };
-      }
-    } catch {
-      // Fallback to direct wallet update
-    }
+    // Prefer the idempotent RPC signature when available; gracefully fall back to the 7-arg signature if migration hasn't been applied yet.
+    const baseArgs = {
+      p_user_id: userId,
+      p_amount: params.amount,
+      p_description: params.description,
+      p_service: params.service,
+      p_quantity: params.quantity ?? 1,
+      p_unit: params.unit ?? 'charge',
+      p_resource_id: params.resource_id ?? null,
+    };
 
-    try {
-      const { data: w } = await supabase.from('wallet').select('balance').eq('user_id', userId).maybeSingle();
-      if (w) {
-        const nextBal = Math.max(0, Number((Number(w.balance) - params.amount).toFixed(4)));
-        const paused = nextBal <= 0;
-        await supabase.from('wallet').update({ balance: nextBal, auto_paused: paused, updated_at: new Date().toISOString() }).eq('user_id', userId);
-        await supabase.from('profiles').update({ wallet_balance: nextBal, updated_at: new Date().toISOString() }).eq('id', userId);
-        for (const table of ['transactions', 'wallet_transactions'] as const) {
-          const { error: txErr } = await supabase.from(table).insert({
-            user_id: userId,
-            type: 'usage',
-            amount: params.amount,
-            description: params.description,
-            balance_after: nextBal,
-          });
-          if (!txErr) break;
-        }
-        const memW = getMemoryWallet(userId);
-        memW.balance = nextBal;
-        memW.auto_paused = paused;
-        return { balance: nextBal, auto_paused: paused };
-      }
-    } catch {
-      // Fallback to memory
+    let rpcResult = await supabase.rpc(
+      'record_wallet_usage',
+      params.idempotency_key ? { ...baseArgs, p_idempotency_key: params.idempotency_key } : baseArgs
+    );
+    if (rpcResult.error && params.idempotency_key && rpcResult.error.code === 'PGRST202') {
+      rpcResult = await supabase.rpc('record_wallet_usage', baseArgs);
     }
+    if (rpcResult.error || !rpcResult.data || typeof rpcResult.data.balance === 'undefined') {
+      throw new Error(`Wallet usage charge failed: ${rpcResult.error?.message || 'RPC unavailable'}`);
+    }
+    const balance = Number(rpcResult.data.balance);
+    const autoPaused = Boolean(rpcResult.data.auto_paused);
+    const wallet = getMemoryWallet(userId);
+    wallet.balance = balance;
+    wallet.auto_paused = autoPaused;
+    wallet.updated_at = new Date().toISOString();
+    return { balance, auto_paused: autoPaused, already_processed: Boolean(rpcResult.data.already_processed) };
+  }
+
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Wallet persistence is not configured; refusing to simulate a usage charge.');
   }
 
   const store = getMemoryStore();
+  if (params.idempotency_key) {
+    const existing = store.transactions.find(
+      (t) => t.user_id === userId && t.provider_payment_id === `usage:${params.idempotency_key}`
+    );
+    if (existing) {
+      return { balance: existing.balance_after, auto_paused: existing.balance_after <= 0, already_processed: true };
+    }
+  }
   const wallet = getMemoryWallet(userId);
   const nextBal = Math.max(0, Number((wallet.balance - params.amount).toFixed(4)));
   const paused = nextBal <= 0;
@@ -616,9 +612,10 @@ export async function recordUsageResilient(
     amount: params.amount,
     description: params.description,
     balance_after: nextBal,
+    provider_payment_id: params.idempotency_key ? `usage:${params.idempotency_key}` : null,
     created_at: wallet.updated_at,
   });
-  return { balance: nextBal, auto_paused: paused };
+  return { balance: nextBal, auto_paused: paused, already_processed: false };
 }
 
 export async function creditDepositResilient(
@@ -631,74 +628,43 @@ export async function creditDepositResilient(
     fullName: string;
     email: string;
   }
-): Promise<{ balance: number }> {
+): Promise<{ balance: number; already_credited?: boolean }> {
   if (supabase) {
-    try {
-      const { data: credit, error: creditError } = await supabase.rpc('deposit_wallet_for_user', {
-        p_user_id: userId,
-        p_amount: params.amount,
-        p_description: params.description,
-        p_payment_id: params.paymentId,
-        p_full_name: params.fullName,
-        p_email: params.email,
-      });
-      if (!creditError && credit && Number.isFinite(Number(credit.balance))) {
-        const balance = Number(credit.balance);
-        const w = getMemoryWallet(userId);
-        w.balance = balance;
-        w.auto_paused = false;
-        return { balance };
-      }
-      if (creditError?.code === '23505') {
-        const { data: existing } = await supabase.from('transactions')
-          .select('balance_after').eq('provider_payment_id', params.paymentId).maybeSingle();
-        if (existing && Number.isFinite(Number(existing.balance_after))) {
-          return { balance: Number(existing.balance_after) };
-        }
-      }
-    } catch {
-      // Fallback below
+    const { data: credit, error: creditError } = await supabase.rpc('deposit_wallet_for_user', {
+      p_user_id: userId,
+      p_amount: params.amount,
+      p_description: params.description,
+      p_payment_id: params.paymentId,
+      p_full_name: params.fullName,
+      p_email: params.email,
+    });
+    if (!creditError && credit && Number.isFinite(Number(credit.balance))) {
+      const balance = Number(credit.balance);
+      const w = getMemoryWallet(userId);
+      w.balance = balance;
+      w.auto_paused = Boolean(credit.auto_paused ?? false);
+      return { balance, already_credited: Boolean(credit.already_credited) };
     }
+    if (creditError?.code === '23505') {
+      const { data: existing } = await supabase
+        .from('transactions')
+        .select('balance_after')
+        .eq('provider_payment_id', params.paymentId)
+        .maybeSingle();
+      if (existing && Number.isFinite(Number(existing.balance_after))) {
+        return { balance: Number(existing.balance_after), already_credited: true };
+      }
+    }
+    throw new Error(`Atomic wallet deposit failed: ${creditError?.message || 'RPC unavailable'}`);
+  }
 
-    try {
-      await ensureProfileAndWallet(supabase, userId, params.email, params.fullName);
-      const { data: w } = await supabase.from('wallet').select('balance').eq('user_id', userId).maybeSingle();
-      const nextBal = Number((Number(w?.balance ?? 0) + params.amount).toFixed(2));
-      await supabase.from('wallet').upsert({
-        user_id: userId,
-        balance: nextBal,
-        auto_paused: false,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'user_id' });
-      await supabase.from('profiles').upsert({
-        id: userId,
-        email: params.email,
-        full_name: params.fullName,
-        wallet_balance: nextBal,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'id' });
-      for (const table of ['transactions', 'wallet_transactions'] as const) {
-        const { error: txErr } = await supabase.from(table).insert({
-          user_id: userId,
-          type: 'deposit',
-          amount: params.amount,
-          description: params.description,
-          balance_after: nextBal,
-        });
-        if (!txErr) break;
-      }
-      const memW = getMemoryWallet(userId);
-      memW.balance = nextBal;
-      memW.auto_paused = false;
-      return { balance: nextBal };
-    } catch {
-      // Fallback to memory
-    }
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Wallet persistence is not configured; refusing to credit a deposit in memory.');
   }
 
   const store = getMemoryStore();
   const existing = store.transactions.find((t) => t.provider_payment_id === params.paymentId && t.user_id === userId);
-  if (existing) return { balance: existing.balance_after };
+  if (existing) return { balance: existing.balance_after, already_credited: true };
   const wallet = getMemoryWallet(userId);
   const nextBal = Number((wallet.balance + params.amount).toFixed(2));
   wallet.balance = nextBal;
@@ -715,7 +681,7 @@ export async function creditDepositResilient(
     provider_payment_id: params.paymentId,
     created_at: wallet.updated_at,
   });
-  return { balance: nextBal };
+  return { balance: nextBal, already_credited: false };
 }
 
 export async function listApiKeysResilient(supabase: SupabaseClient | null, userId: string) {

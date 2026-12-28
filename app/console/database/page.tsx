@@ -1,20 +1,30 @@
 'use client';
 
 import { useState } from 'react';
-import { Database, Loader2, Plus, Trash2 } from 'lucide-react';
+import { Database, GitBranch, Loader2, Plus, Trash2 } from 'lucide-react';
 import { useConsoleData } from '@/hooks/useConsoleData';
 import ResourceActionsMenu from '@/components/ResourceActionsMenu';
 
 type ManagedKind = 'database' | 'vector' | 'cache';
 
+interface BranchSummary {
+  id: string;
+  name: string;
+  primary: boolean;
+  current_state: string;
+}
+
 export default function DatabasePage() {
-  const { resources, refresh } = useConsoleData(5000);
+  const { resources, refresh } = useConsoleData(10000);
   const [kind, setKind] = useState<ManagedKind>('database');
   const [name, setName] = useState('');
   const [region, setRegion] = useState('aws-ap-southeast-1');
-  const [testMode, setTestMode] = useState(true);
   const [creating, setCreating] = useState(false);
   const [connectionUri, setConnectionUri] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [branchesByDb, setBranchesByDb] = useState<Record<string, BranchSummary[]>>({});
+  const [branchInputs, setBranchInputs] = useState<Record<string, string>>({});
+  const [busyDbId, setBusyDbId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const managedResources = resources.filter((resource) => resource.kind === 'database' || resource.kind === 'cache');
 
@@ -31,14 +41,13 @@ export default function DatabasePage() {
           name,
           region,
           ...(kind === 'vector' ? { engine: 'vector' } : {}),
-          test_mode: testMode,
         }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || `Resource creation failed (${response.status}).`);
       setConnectionUri(result.connection_uri || '');
-      const label = kind === 'vector' ? 'Vector DB (pgvector)' : kind === 'database' ? 'PostgreSQL database' : 'Redis cache';
-      setMessage({ ok: true, text: `${label} created${testMode ? ' in Sandbox mode (₹0/hr)' : ''}. Save the connection URI now.` });
+      const label = kind === 'vector' ? 'Neon PostgreSQL (pgvector-ready)' : kind === 'database' ? 'Neon PostgreSQL database' : 'Upstash Redis cache';
+      setMessage({ ok: true, text: result.note ? `${label} created. ${result.note}` : `${label} created. Save the connection URI now.` });
       setName('');
       await refresh();
     } catch (cause) {
@@ -49,10 +58,76 @@ export default function DatabasePage() {
   };
 
   const remove = async (id: string, resourceName: string, resourceKind: 'database' | 'cache') => {
-    if (!window.confirm(`Delete "${resourceName}"? This also deletes its managed data service.`)) return;
+    setBusyDbId(id);
     setMessage(null);
-    const response = await fetch(`/api/${resourceKind}?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
-    if (response.ok) await refresh();
+    try {
+      const response = await fetch(`/api/${resourceKind}?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || `Delete failed (${response.status}).`);
+      setConfirmDeleteId(null);
+      setMessage({ ok: true, text: `Deleted "${resourceName}" from upstream provider.` });
+      await refresh();
+    } catch (cause) {
+      setMessage({ ok: false, text: cause instanceof Error ? cause.message : 'Delete failed.' });
+    } finally {
+      setBusyDbId(null);
+    }
+  };
+
+  const loadBranches = async (resourceId: string) => {
+    setBusyDbId(resourceId);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/database/branches?resource_id=${encodeURIComponent(resourceId)}`, { cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Failed to load branches (${res.status}).`);
+      setBranchesByDb((prev) => ({ ...prev, [resourceId]: Array.isArray(data.branches) ? data.branches : [] }));
+    } catch (cause) {
+      setMessage({ ok: false, text: cause instanceof Error ? cause.message : 'Could not load branches.' });
+    } finally {
+      setBusyDbId(null);
+    }
+  };
+
+  const createBranch = async (resourceId: string) => {
+    const branchName = (branchInputs[resourceId] || '').trim();
+    if (!branchName) return;
+    setBusyDbId(resourceId);
+    setMessage(null);
+    try {
+      const res = await fetch('/api/database/branches', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ resource_id: resourceId, name: branchName }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Branch creation failed (${res.status}).`);
+      setBranchInputs((prev) => ({ ...prev, [resourceId]: '' }));
+      setMessage({ ok: true, text: `Created Neon branch "${branchName}".` });
+      await loadBranches(resourceId);
+    } catch (cause) {
+      setMessage({ ok: false, text: cause instanceof Error ? cause.message : 'Could not create branch.' });
+    } finally {
+      setBusyDbId(null);
+    }
+  };
+
+  const deleteBranch = async (resourceId: string, branchId: string, branchName: string) => {
+    setBusyDbId(resourceId);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/database/branches?resource_id=${encodeURIComponent(resourceId)}&branch_id=${encodeURIComponent(branchId)}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Branch delete failed (${res.status}).`);
+      setMessage({ ok: true, text: `Deleted branch "${branchName}".` });
+      await loadBranches(resourceId);
+    } catch (cause) {
+      setMessage({ ok: false, text: cause instanceof Error ? cause.message : 'Could not delete branch.' });
+    } finally {
+      setBusyDbId(null);
+    }
   };
 
   const regions = kind === 'cache'
@@ -76,7 +151,9 @@ export default function DatabasePage() {
     <div className="p-6 lg:p-8">
       <header className="mb-8">
         <h1 className="text-2xl font-bold tracking-tight text-white">RDS &amp; Managed Databases</h1>
-        <p className="mt-1 text-sm text-slate-500">CWS Managed SQL &amp; Cache Engine · PostgreSQL 16, Vector DB (pgvector), and TLS Redis.</p>
+        <p className="mt-1 text-sm text-slate-500">
+          Neon PostgreSQL (with pgvector &amp; database branching) and Upstash TLS Redis. MySQL and MongoDB are not integrated.
+        </p>
       </header>
 
       <div className="grid gap-6 xl:grid-cols-5">
@@ -108,12 +185,7 @@ export default function DatabasePage() {
             {regions.map(([value, label]) => <option key={value} value={value} className="bg-[#0a0d16]">{label}</option>)}
           </select>
 
-          <label className="mt-4 flex items-center gap-2 rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-slate-300">
-            <input type="checkbox" checked={testMode} onChange={(e) => setTestMode(e.target.checked)} className="accent-cyan-400" />
-            Sandbox Test-Launch (₹0/hr · bypasses wallet check)
-          </label>
-
-          <button type="button" onClick={create} disabled={creating || !name.trim()}
+          <button type="button" onClick={() => void create()} disabled={creating || !name.trim()}
             className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-cyan-400 to-sky-400 py-3 text-sm font-semibold text-[#04121a] disabled:cursor-not-allowed disabled:opacity-50">
             {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
             {creating ? 'Provisioning…' : `Create ${kind === 'vector' ? 'Vector DB' : kind === 'database' ? 'PostgreSQL' : 'Redis Cache'}`}
@@ -133,20 +205,90 @@ export default function DatabasePage() {
           <h2 className="mb-3 text-lg font-semibold text-white">Managed data resources</h2>
           <div className="space-y-3">
             {managedResources.length === 0 && <div className="rounded-xl border border-white/10 p-10 text-center text-slate-500">No managed databases or cache instances yet.</div>}
-            {managedResources.map((resource) => (
-              <div key={resource.id} className="flex items-center gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-cyan-400/10"><Database className="h-5 w-5 text-cyan-300" /></span>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold text-white">{resource.name}</div>
-                  <div className="truncate text-xs text-slate-500">{resource.size} · {resource.region}</div>
-                  <div className="truncate text-xs text-slate-500">{resource.status_detail}</div>
+            {managedResources.map((resource) => {
+              const branches = branchesByDb[resource.id];
+              const isBusy = busyDbId === resource.id;
+              return (
+                <div key={resource.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-cyan-400/10"><Database className="h-5 w-5 text-cyan-300" /></span>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-semibold text-white">{resource.name}</div>
+                      <div className="truncate text-xs text-slate-500">{resource.size} · {resource.region}</div>
+                      <div className="truncate text-xs text-slate-500">{resource.status_detail}</div>
+                    </div>
+                    <span className="rounded-full bg-emerald-400/10 px-2.5 py-1 text-[11px] text-emerald-300">{resource.status}</span>
+                    {resource.kind === 'database' && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void loadBranches(resource.id)}
+                        className="inline-flex items-center gap-1 rounded-md border border-white/10 px-2.5 py-1.5 text-[11px] text-cyan-200 hover:border-cyan-400/40 disabled:opacity-50"
+                      >
+                        <GitBranch className="h-3 w-3" /> Branches
+                      </button>
+                    )}
+                    <ResourceActionsMenu resource={resource} onChanged={() => void refresh()} />
+                    {confirmDeleteId === resource.id ? (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void remove(resource.id, resource.name, resource.kind === 'database' ? 'database' : 'cache')}
+                          className="rounded bg-red-500 px-2 py-1 text-[11px] font-semibold text-white"
+                        >
+                          Confirm
+                        </button>
+                        <button type="button" onClick={() => setConfirmDeleteId(null)} className="rounded border border-white/10 px-2 py-1 text-[11px] text-slate-300">
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button type="button" onClick={() => setConfirmDeleteId(resource.id)} aria-label={`Delete ${resource.name}`}
+                        className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-red-400/10 hover:text-red-400"><Trash2 className="h-4 w-4" /></button>
+                    )}
+                  </div>
+
+                  {resource.kind === 'database' && branches && (
+                    <div className="mt-3 space-y-2 border-t border-white/10 pt-3">
+                      <div className="flex gap-2">
+                        <input
+                          value={branchInputs[resource.id] || ''}
+                          onChange={(e) => setBranchInputs((prev) => ({ ...prev, [resource.id]: e.target.value }))}
+                          placeholder="new-branch-name"
+                          className="flex-1 rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 text-xs text-white placeholder:text-slate-600"
+                        />
+                        <button
+                          type="button"
+                          disabled={isBusy || !(branchInputs[resource.id] || '').trim()}
+                          onClick={() => void createBranch(resource.id)}
+                          className="rounded-md bg-cyan-400 px-3 py-1.5 text-xs font-semibold text-slate-950 disabled:opacity-50"
+                        >
+                          Create Branch
+                        </button>
+                      </div>
+                      <div className="space-y-1">
+                        {branches.map((b) => (
+                          <div key={b.id} className="flex items-center justify-between rounded bg-black/25 px-3 py-1.5 text-xs">
+                            <span className="font-mono text-slate-200">{b.name} {b.primary ? '(primary)' : ''} · <span className="text-slate-400">{b.current_state}</span></span>
+                            {!b.primary && (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => void deleteBranch(resource.id, b.id, b.name)}
+                                className="text-[11px] text-red-300 hover:underline disabled:opacity-50"
+                              >
+                                Delete
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
-                <span className="rounded-full bg-emerald-400/10 px-2.5 py-1 text-[11px] text-emerald-300">{resource.status}</span>
-                <ResourceActionsMenu resource={resource} onChanged={() => void refresh()} />
-                <button type="button" onClick={() => remove(resource.id, resource.name, resource.kind === 'database' ? 'database' : 'cache')} aria-label={`Delete ${resource.name}`}
-                  className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-red-400/10 hover:text-red-400"><Trash2 className="h-4 w-4" /></button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       </div>

@@ -10,6 +10,9 @@ import {
 } from '@/lib/consoleDb';
 
 export function getServiceRoleClient(): SupabaseClient | null {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!url || !serviceKey) return null;
   return getResilientSupabaseClient();
 }
 
@@ -36,9 +39,12 @@ async function resolveClerkIdentity(userId: string): Promise<{ email: string; fu
 }
 
 export async function requireInteractiveUser(): Promise<AuthFailure | AuthenticatedClient> {
-  const supabase = getResilientSupabaseClient();
+  const supabase = getServiceRoleClient();
 
   if (!isClerkConfigured()) {
+    if (process.env.NODE_ENV === 'production') {
+      return { response: { error: 'Authentication service is not configured for this deployment.', status: 503 } };
+    }
     const userId = 'cws_workspace';
     await ensureProfileAndWallet(supabase, userId, 'workspace@crunchwebservices.local', 'CrunchWebServices Workspace');
     return { supabase, userId, email: 'workspace@crunchwebservices.local', fullName: 'CrunchWebServices Workspace' };
@@ -57,7 +63,7 @@ export async function requireInteractiveUser(): Promise<AuthFailure | Authentica
 }
 
 export async function requireAuthenticatedUser(req?: Request, requiredScope?: string): Promise<AuthFailure | AuthenticatedClient> {
-  const supabase = getResilientSupabaseClient();
+  const supabase = getServiceRoleClient();
 
   // Check API key first if explicitly supplied
   const authorization = req?.headers.get('authorization') || '';
@@ -73,6 +79,9 @@ export async function requireAuthenticatedUser(req?: Request, requiredScope?: st
   }
 
   if (!isClerkConfigured()) {
+    if (process.env.NODE_ENV === 'production') {
+      return { response: { error: 'Authentication service is not configured for this deployment.', status: 503 } };
+    }
     const userId = 'cws_workspace';
     await ensureProfileAndWallet(supabase, userId, 'workspace@crunchwebservices.local', 'CrunchWebServices Workspace');
     return { supabase, userId, email: 'workspace@crunchwebservices.local', fullName: 'CrunchWebServices Workspace' };
@@ -106,7 +115,7 @@ export async function requirePositiveWallet(
   );
 
   if (!options?.allowZero && (wallet.auto_paused || Number(wallet.balance) <= 0)) {
-    return { response: { error: 'Wallet balance must be greater than ₹0. Add funds via Razorpay in Wallet & Billing or use Sandbox Test-Launch.', status: 402 } };
+    return { response: { error: 'Wallet balance must be greater than ₹0. Add funds via Razorpay in Wallet & Billing.', status: 402 } };
   }
 
   return { ...authGate, wallet: { balance: Number(wallet.balance), auto_paused: Boolean(wallet.auto_paused) } };
@@ -117,8 +126,8 @@ export function withConsoleApi<T extends unknown[]>(handler: (...args: T) => Pro
     try {
       return await handler(...args);
     } catch (error) {
-      console.warn('Console API recovered from error:', error);
-      return NextResponse.json({ error: 'Request could not be completed. Please retry.' }, { status: 400 });
+      console.error('Console API error:', error);
+      return NextResponse.json({ error: 'Request could not be completed. Please retry.' }, { status: 500 });
     }
   };
 }

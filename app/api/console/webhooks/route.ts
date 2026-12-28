@@ -43,7 +43,7 @@ export const POST = withConsoleApi(async (req: Request) => {
     endpoint_url: url.toString(),
     events,
   });
-  return NextResponse.json({ webhook, delivery_enabled: true }, { status: 201 });
+  return NextResponse.json({ webhook, delivery_enabled: false }, { status: 201 });
 });
 
 export const DELETE = withConsoleApi(async (req: Request) => {

@@ -1,12 +1,17 @@
 import { NextResponse } from 'next/server';
-import { randomBytes } from 'crypto';
 import { requireAuthenticatedUser, requirePositiveWallet } from '@/lib/apiWallet';
 import {
+  appendAuditLogResilient,
   deleteResourceResilient,
   getResourceResilient,
   insertResourceResilient,
+  listResourcesResilient,
   recordUsageResilient,
 } from '@/lib/consoleDb';
+import { createUpstashDatabase, deleteUpstashDatabase } from '@/lib/providers/upstash';
+import { isProviderError } from '@/lib/providers/http';
+
+export const dynamic = 'force-dynamic';
 
 const HOURLY_RATE = 4.9;
 const REGIONS = new Set(['us-east-1', 'us-west-1', 'eu-west-1', 'eu-central-1', 'ap-southeast-1', 'ap-southeast-2']);
@@ -14,7 +19,13 @@ const REGIONS = new Set(['us-east-1', 'us-west-1', 'eu-west-1', 'eu-central-1', 
 interface CacheBody {
   name?: string;
   region?: string;
-  test_mode?: boolean;
+}
+
+export async function GET(req: Request) {
+  const authGate = await requireAuthenticatedUser(req, 'cache:write');
+  if ('response' in authGate) return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
+  const resources = await listResourcesResilient(authGate.supabase, authGate.userId, { kinds: ['cache'] });
+  return NextResponse.json({ resources }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
 
 export async function POST(req: Request) {
@@ -25,8 +36,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  const testMode = Boolean(body.test_mode);
-  const authGate = await requirePositiveWallet(req, 'cache:write', { allowZero: testMode });
+  const authGate = await requirePositiveWallet(req, 'cache:write');
   if ('response' in authGate) return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
 
   const name = (body.name || '').trim().toLowerCase();
@@ -36,68 +46,65 @@ export async function POST(req: Request) {
   }
   if (!REGIONS.has(region)) return NextResponse.json({ error: 'Unsupported cache region.' }, { status: 400 });
 
-  const hourly = testMode ? 0 : HOURLY_RATE;
-  if (!testMode && authGate.wallet.balance < hourly) {
+  if (authGate.wallet.auto_paused || authGate.wallet.balance < HOURLY_RATE) {
     return NextResponse.json({
-      error: `A minimum wallet balance of ₹${HOURLY_RATE.toFixed(2)} is required. Top up via Razorpay in Billing or enable Sandbox Test-Launch.`,
+      error: `A minimum wallet balance of ₹${HOURLY_RATE.toFixed(2)} is required. Top up via Razorpay in Billing.`,
     }, { status: 402 });
   }
 
-  const apiKey = process.env.UPSTASH_API_KEY;
-  const email = process.env.UPSTASH_EMAIL;
-  let endpoint = `${name}.${region}.cache.crunchwebservices.internal`;
-  let connectionUri = `rediss://default:${randomBytes(12).toString('base64url')}@${endpoint}:6379`;
-  let detail = `CWS Managed Cache · ${endpoint}`;
-
-  if (!testMode && apiKey && email) {
-    try {
-      const response = await fetch('https://api.upstash.com/v2/redis/database', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Basic ${Buffer.from(`${email}:${apiKey}`).toString('base64')}`,
-        },
-        body: JSON.stringify({ name, region, tls: true, eviction: false }),
-        cache: 'no-store',
-        signal: AbortSignal.timeout(15000),
-      });
-      const created = await response.json().catch(() => ({}));
-      if (response.ok && typeof created.endpoint === 'string' && typeof created.password === 'string') {
-        endpoint = created.endpoint;
-        const username = typeof created.username === 'string' ? created.username : 'default';
-        connectionUri = `rediss://${encodeURIComponent(username)}:${encodeURIComponent(created.password)}@${endpoint}:6379`;
-        detail = `CWS Managed Cache · ${endpoint}`;
-      }
-    } catch {
-      detail = `CWS Managed Cache · sandbox provisioned`;
+  let db;
+  try {
+    db = await createUpstashDatabase(name, region);
+  } catch (error) {
+    if (isProviderError(error)) {
+      return NextResponse.json(
+        { error: error.message, provider: error.provider, missing: error.missingEnv },
+        { status: error.status }
+      );
     }
-  } else {
-    detail = testMode ? `CWS Managed Cache · sandbox test-launch` : detail;
+    return NextResponse.json({ error: 'Upstash Redis provisioning failed.' }, { status: 502 });
   }
 
-  const resource = await insertResourceResilient(authGate.supabase, authGate.userId, {
-    name,
-    kind: 'cache',
-    region,
-    size: 'Managed Redis',
-    hourly_rate: hourly,
-    status: 'running',
-    status_detail: detail,
-    external_id: name,
-  });
+  let resource;
+  try {
+    resource = await insertResourceResilient(authGate.supabase, authGate.userId, {
+      name,
+      kind: 'cache',
+      region,
+      size: 'Upstash Redis (TLS)',
+      hourly_rate: HOURLY_RATE,
+      status: 'running',
+      status_detail: `Upstash Redis · ${db.endpoint}`,
+      external_id: db.database_id,
+    });
+  } catch (error) {
+    return NextResponse.json({
+      error: error instanceof Error ? error.message : 'Upstash Redis created but database persistence failed.',
+      provider_resource_id: db.database_id,
+      reconciliation_required: true,
+    }, { status: 503 });
+  }
 
-  if (!testMode && hourly > 0) {
+  try {
     await recordUsageResilient(authGate.supabase, authGate.userId, {
-      amount: hourly,
-      description: `Launch managed cache ${name} — first hour`,
+      amount: HOURLY_RATE,
+      description: `Launch Upstash Redis ${name} — first hour`,
       service: 'cache',
       quantity: 1,
       unit: 'hour',
       resource_id: resource.id,
+      idempotency_key: `launch:${resource.id}:hour1`,
     });
+  } catch (billingError) {
+    console.error('Upstash cache provisioned but wallet charge failed.', { resourceId: resource.id, billingError });
+    return NextResponse.json({
+      resource,
+      connection_uri: db.connection_uri || '',
+      billing_warning: 'Redis cache provisioned, but first-hour wallet charge could not be confirmed.',
+    }, { status: 201 });
   }
 
-  return NextResponse.json({ resource, connection_uri: connectionUri }, { status: 201 });
+  return NextResponse.json({ resource, connection_uri: db.connection_uri || '' }, { status: 201 });
 }
 
 export async function DELETE(req: Request) {
@@ -108,22 +115,23 @@ export async function DELETE(req: Request) {
 
   const resource = await getResourceResilient(authGate.supabase, authGate.userId, id);
   if (!resource || resource.kind !== 'cache') return NextResponse.json({ error: 'Cache resource not found.' }, { status: 404 });
+  if (!resource.external_id) {
+    return NextResponse.json({ error: 'Cache resource does not have a verified Upstash database_id.' }, { status: 409 });
+  }
 
-  const apiKey = process.env.UPSTASH_API_KEY;
-  const email = process.env.UPSTASH_EMAIL;
-  if (apiKey && email) {
-    try {
-      await fetch(`https://api.upstash.com/v2/redis/database/${encodeURIComponent(resource.name)}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Basic ${Buffer.from(`${email}:${apiKey}`).toString('base64')}` },
-        cache: 'no-store',
-        signal: AbortSignal.timeout(10000),
-      });
-    } catch {
-      // Remove record cleanly
+  try {
+    await deleteUpstashDatabase(resource.external_id);
+  } catch (error) {
+    if (isProviderError(error)) {
+      return NextResponse.json(
+        { error: error.message, provider: error.provider, missing: error.missingEnv },
+        { status: error.status }
+      );
     }
+    return NextResponse.json({ error: 'Could not delete Upstash Redis database.' }, { status: 502 });
   }
 
   await deleteResourceResilient(authGate.supabase, authGate.userId, id);
+  await appendAuditLogResilient(authGate.supabase, authGate.userId, 'delete', 'cache', id, `Deleted Upstash Redis ${resource.name}`);
   return NextResponse.json({ ok: true });
 }
