@@ -632,90 +632,43 @@ export async function creditDepositResilient(
     email: string;
   }
 ): Promise<{ balance: number }> {
-  if (supabase) {
-    try {
-      const { data: credit, error: creditError } = await supabase.rpc('deposit_wallet_for_user', {
-        p_user_id: userId,
-        p_amount: params.amount,
-        p_description: params.description,
-        p_payment_id: params.paymentId,
-        p_full_name: params.fullName,
-        p_email: params.email,
-      });
-      if (!creditError && credit && Number.isFinite(Number(credit.balance))) {
-        const balance = Number(credit.balance);
-        const w = getMemoryWallet(userId);
-        w.balance = balance;
-        w.auto_paused = false;
-        return { balance };
-      }
-      if (creditError?.code === '23505') {
-        const { data: existing } = await supabase.from('transactions')
-          .select('balance_after').eq('provider_payment_id', params.paymentId).maybeSingle();
-        if (existing && Number.isFinite(Number(existing.balance_after))) {
-          return { balance: Number(existing.balance_after) };
-        }
-      }
-    } catch {
-      // Fallback below
-    }
+  // Real payment credits must be persisted atomically in the database. Never
+  // credit a process-local or non-transactional fallback wallet.
+  if (!supabase) throw new Error('Wallet database is unavailable; deposit was not credited.');
 
-    try {
-      await ensureProfileAndWallet(supabase, userId, params.email, params.fullName);
-      const { data: w } = await supabase.from('wallet').select('balance').eq('user_id', userId).maybeSingle();
-      const nextBal = Number((Number(w?.balance ?? 0) + params.amount).toFixed(2));
-      await supabase.from('wallet').upsert({
-        user_id: userId,
-        balance: nextBal,
-        auto_paused: false,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'user_id' });
-      await supabase.from('profiles').upsert({
-        id: userId,
-        email: params.email,
-        full_name: params.fullName,
-        wallet_balance: nextBal,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'id' });
-      for (const table of ['transactions', 'wallet_transactions'] as const) {
-        const { error: txErr } = await supabase.from(table).insert({
-          user_id: userId,
-          type: 'deposit',
-          amount: params.amount,
-          description: params.description,
-          balance_after: nextBal,
-        });
-        if (!txErr) break;
-      }
-      const memW = getMemoryWallet(userId);
-      memW.balance = nextBal;
-      memW.auto_paused = false;
-      return { balance: nextBal };
-    } catch {
-      // Fallback to memory
+  const { data, error } = await supabase.rpc('deposit_wallet_for_user', {
+    p_user_id: userId,
+    p_amount: params.amount,
+    p_description: params.description,
+    p_payment_id: params.paymentId,
+    p_full_name: params.fullName,
+    p_email: params.email,
+  });
+
+  if (!error && data && Number.isFinite(Number(data.balance))) {
+    const balance = Number(data.balance);
+    const wallet = getMemoryWallet(userId);
+    wallet.balance = balance;
+    wallet.auto_paused = false;
+    return { balance };
+  }
+
+  // Idempotent retry: if the DB unique constraint already processed this
+  // payment, return the recorded balance rather than crediting it again.
+  if (error?.code === '23505') {
+    const { data: existing, error: lookupError } = await supabase
+      .from('transactions')
+      .select('balance_after')
+      .eq('provider_payment_id', params.paymentId)
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (!lookupError && existing && Number.isFinite(Number(existing.balance_after))) {
+      return { balance: Number(existing.balance_after) };
     }
   }
 
-  const store = getMemoryStore();
-  const existing = store.transactions.find((t) => t.provider_payment_id === params.paymentId && t.user_id === userId);
-  if (existing) return { balance: existing.balance_after };
-  const wallet = getMemoryWallet(userId);
-  const nextBal = Number((wallet.balance + params.amount).toFixed(2));
-  wallet.balance = nextBal;
-  wallet.auto_paused = false;
-  wallet.updated_at = new Date().toISOString();
-  store.transactions.unshift({
-    id: randomUUID(),
-    user_id: userId,
-    type: 'deposit',
-    status: 'completed',
-    amount: params.amount,
-    description: params.description,
-    balance_after: nextBal,
-    provider_payment_id: params.paymentId,
-    created_at: wallet.updated_at,
-  });
-  return { balance: nextBal };
+  console.error('Atomic wallet deposit RPC failed; no fallback credit applied.', error);
+  throw new Error('Wallet deposit could not be atomically saved. Contact support before retrying.');
 }
 
 export async function listApiKeysResilient(supabase: SupabaseClient | null, userId: string) {

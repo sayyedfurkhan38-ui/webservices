@@ -38,11 +38,7 @@ async function resolveClerkIdentity(userId: string): Promise<{ email: string; fu
 export async function requireInteractiveUser(): Promise<AuthFailure | AuthenticatedClient> {
   const supabase = getResilientSupabaseClient();
 
-  if (!isClerkConfigured()) {
-    const userId = 'cws_workspace';
-    await ensureProfileAndWallet(supabase, userId, 'workspace@crunchwebservices.local', 'CrunchWebServices Workspace');
-    return { supabase, userId, email: 'workspace@crunchwebservices.local', fullName: 'CrunchWebServices Workspace' };
-  }
+  if (!isClerkConfigured()) return { response: { error: 'Authentication provider is not configured. Requests are blocked.', status: 503 } };
 
   try {
     const { userId } = await auth();
@@ -72,11 +68,7 @@ export async function requireAuthenticatedUser(req?: Request, requiredScope?: st
     return { supabase, userId: key.user_id, email: '', fullName: 'API Client' };
   }
 
-  if (!isClerkConfigured()) {
-    const userId = 'cws_workspace';
-    await ensureProfileAndWallet(supabase, userId, 'workspace@crunchwebservices.local', 'CrunchWebServices Workspace');
-    return { supabase, userId, email: 'workspace@crunchwebservices.local', fullName: 'CrunchWebServices Workspace' };
-  }
+  if (!isClerkConfigured()) return { response: { error: 'Authentication provider is not configured. Requests are blocked.', status: 503 } };
 
   try {
     const { userId } = await auth();

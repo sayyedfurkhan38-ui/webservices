@@ -96,14 +96,35 @@ export async function POST(request: Request) {
   }
 
   const amount = order.amount / 100;
+  if (!authGate.supabase) return NextResponse.json({ error: 'Wallet database unavailable; payment cannot safely credit.' }, { status: 503 });
+  const { data: trackedOrder, error: trackingError } = await authGate.supabase.from('wallet_deposit_requests')
+    .select('id, amount, status, user_id')
+    .eq('reference_id', orderId)
+    .eq('user_id', authGate.userId)
+    .maybeSingle();
+  if (trackingError || !trackedOrder) return NextResponse.json({ error: 'Tracked payment order not found for this user. Wallet not credited.' }, { status: 403 });
+  if (Number(trackedOrder.amount) !== amount) return NextResponse.json({ error: 'Tracked order amount mismatch. Wallet not credited.' }, { status: 400 });
   const providerPaymentId = `razorpay:${paymentId}`;
-  const { balance } = await creditDepositResilient(authGate.supabase, authGate.userId, {
-    amount,
-    description: `Razorpay wallet deposit (${paymentId})`,
-    paymentId: providerPaymentId,
-    fullName: authGate.fullName,
-    email: authGate.email,
-  });
-
-  return NextResponse.json({ success: true, newBalance: balance }, { headers: { 'Cache-Control': 'private, no-store' } });
+  try {
+    const { balance } = await creditDepositResilient(authGate.supabase, authGate.userId, {
+      amount,
+      description: `Razorpay wallet deposit (${paymentId})`,
+      paymentId: providerPaymentId,
+      fullName: authGate.fullName,
+      email: authGate.email,
+    });
+    await authGate.supabase!.from('wallet_deposit_requests')
+      .update({ status: 'approved', utr: paymentId })
+      .eq('reference_id', orderId).eq('user_id', authGate.userId);
+    return NextResponse.json({ success: true, newBalance: balance }, { headers: { 'Cache-Control': 'private, no-store' } });
+  } catch (error) {
+    console.error('Captured Razorpay payment could not be credited atomically.', error);
+    return NextResponse.json({
+      success: false,
+      payment_captured: true,
+      wallet_credited: false,
+      error: 'Payment was received but wallet credit is pending database reconciliation. Do not pay again; contact support with payment ID.',
+      payment_id: paymentId,
+    }, { status: 503, headers: { 'Cache-Control': 'private, no-store' } });
+  }
 }

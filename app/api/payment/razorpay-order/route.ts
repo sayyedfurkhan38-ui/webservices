@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
 import { auth } from '@clerk/nextjs/server';
+import { getResilientSupabaseClient } from '@/lib/consoleDb';
 
 export const runtime = 'nodejs';
 
@@ -39,6 +40,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Deposit amount must be between ₹10 and ₹100,000.' }, { status: 400 });
   }
 
+  const supabase = getResilientSupabaseClient();
+  if (!supabase) return NextResponse.json({ error: 'Wallet database is unavailable. Payment order was not created.' }, { status: 503 });
+
   const response = await fetch('https://api.razorpay.com/v1/orders', {
     method: 'POST',
     headers: {
@@ -68,6 +72,15 @@ export async function POST(request: Request) {
   ) {
     console.error('Razorpay returned an invalid order response.');
     return NextResponse.json({ error: 'Razorpay returned an invalid payment order.' }, { status: 502 });
+  }
+
+  const { error: saveError } = await supabase.from('wallet_deposit_requests').insert({
+    user_id: userId, amount, method: 'razorpay', payment_method: 'razorpay', reference_id: order.id,
+    status: 'pending', currency: 'INR', company_name: 'CrunchWebServices'
+  });
+  if (saveError) {
+    console.error('Could not persist Razorpay order metadata.', saveError);
+    return NextResponse.json({ error: 'Payment order created but local tracking failed. Do not pay; contact support.', order_id: order.id }, { status: 503 });
   }
 
   return NextResponse.json({
