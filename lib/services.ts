@@ -324,7 +324,7 @@ const catalogCapabilities: Record<string, Capability> = {
   "database/Crunch Postgres": { coverage: 'module_available', moduleHref: '/console/database', apiRoutes: ["/api/database"], note: "PostgreSQL create/delete code exists; connectivity and lifecycle are unverified." },
   "database/Crunch Redis": { coverage: 'partial', moduleHref: '/console/database', apiRoutes: ["/api/cache"], note: "Upstash adapter present; provider IDs, deletion, and billing require verification." },
   "database/Vector Search": { coverage: 'partial', moduleHref: '/console/database', apiRoutes: ["/api/database"], note: "The PostgreSQL adapter does not install or verify pgvector." },
-  "networking/Crunch Global CDN": { coverage: 'module_available', moduleHref: '/console/cdn', apiRoutes: ["/api/cdn"], note: "Bunny pull-zone create/delete code exists; DNS, TLS, and delivery are unverified." },
+  "networking/Crunch Global CDN": { coverage: 'module_available', moduleHref: '/console/cdn', apiRoutes: ["/api/cdn", "/api/cdn/[id]/purge"], note: "Bunny pull-zone create/delete and cache purge code exists; DNS, TLS, and delivery are unverified." },
   "security/API Keys": { coverage: 'module_available', moduleHref: '/console/settings', apiRoutes: ["/api/console/api-keys"], note: "Scoped application API keys, not provider IAM or KMS." },
   "security/IAM & Policies": { coverage: 'partial', moduleHref: '/console/platform', apiRoutes: ["/api/platform"], note: "Local role records, not provider policy enforcement." },
   "security/Secrets Manager": { coverage: 'partial', moduleHref: '/console/platform', apiRoutes: ["/api/platform"], note: "Application-managed encrypted records, not a managed vault or KMS." },

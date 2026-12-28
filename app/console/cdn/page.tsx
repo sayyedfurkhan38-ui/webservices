@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Globe, Loader2, Plus, Trash2, Zap } from 'lucide-react';
+import { isConfirmedBunnyZone } from '@/lib/cdnPurge';
 import { useConsoleData } from '@/hooks/useConsoleData';
 import ResourceActionsMenu from '@/components/ResourceActionsMenu';
 
@@ -16,6 +17,7 @@ export default function CdnPage() {
   const [origin, setOrigin] = useState('');
   const [testMode, setTestMode] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [purgingId, setPurgingId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const zones = resources.filter((r) => r.kind === 'cdn');
@@ -35,7 +37,7 @@ export default function CdnPage() {
       } else {
         setMessage({
           ok: true,
-          text: json.test_mode
+          text: json.resource?.external_id?.startsWith('cws-cdn-')
             ? `Sandbox CDN zone "${json.resource.name}" provisioned for origin ${origin} (₹0/hr test mode).`
             : `CDN zone "${json.resource.name}" provisioned for origin ${origin}.`,
         });
@@ -47,6 +49,24 @@ export default function CdnPage() {
       setMessage({ ok: false, text: 'Network error — could not reach the CDN API.' });
     } finally {
       setCreating(false);
+    }
+  };
+
+  const purgeCache = async (id: string, zoneName: string) => {
+    if (purgingId || !window.confirm('Clear all cached content for "' + zoneName + '"? This can increase traffic to your origin.')) return;
+    setPurgingId(id);
+    setMessage(null);
+    try {
+      const response = await fetch('/api/cdn/' + encodeURIComponent(id) + '/purge', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'all' }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || result?.acknowledged !== true) throw new Error(result?.error || 'Cache purge was not confirmed.');
+      setMessage({ ok: true, text: 'Bunny confirmed the cache purge for "' + zoneName + '".' });
+    } catch (error) {
+      setMessage({ ok: false, text: error instanceof Error ? error.message : 'Cache purge was not confirmed.' });
+    } finally {
+      setPurgingId(null);
     }
   };
 
@@ -164,6 +184,12 @@ export default function CdnPage() {
                 <span className="hidden rounded-full bg-emerald-400/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300 sm:block">
                   {z.external_id?.startsWith('cws-cdn-') ? 'Local record' : z.external_id && /^[1-9]\d*$/.test(z.external_id) ? 'Provider record' : 'Unverified'}
                 </span>
+                {isConfirmedBunnyZone(z) && (
+                  <button type="button" disabled={purgingId !== null} onClick={() => void purgeCache(z.id, z.name)}
+                    className="rounded-lg border border-white/10 px-2 py-1.5 text-xs text-slate-200 hover:border-cyan-400/60 disabled:opacity-50">
+                    {purgingId === z.id ? 'Purging…' : 'Purge cache'}
+                  </button>
+                )}
                 <ResourceActionsMenu resource={z} onChanged={() => void refresh()} />
                 <button
                   onClick={() => remove(z.id, z.name)}
