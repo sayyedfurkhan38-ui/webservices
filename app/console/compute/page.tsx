@@ -36,6 +36,11 @@ export default function ComputePage() {
   const hourly = testMode ? 0 : (rates[size] ?? 0);
 
   const launch = async () => {
+    const trimmedName = name.trim();
+    if (!/^[a-zA-Z0-9._-]{3,40}$/.test(trimmedName)) {
+      setMessage({ ok: false, text: 'Name must be 3–40 characters using only letters, numbers, dots, dashes, or underscores.' });
+      return;
+    }
     setLaunching(true);
     setMessage(null);
     try {
