@@ -162,7 +162,7 @@ export default function CdnPage() {
                   </div>
                 </div>
                 <span className="hidden rounded-full bg-emerald-400/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300 sm:block">
-                  live
+                  {z.external_id?.startsWith('cws-cdn-') ? 'Local record' : z.external_id && /^[1-9]\d*$/.test(z.external_id) ? 'Provider record' : 'Unverified'}
                 </span>
                 <ResourceActionsMenu resource={z} onChanged={() => void refresh()} />
                 <button

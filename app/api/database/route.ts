@@ -86,6 +86,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Name must be 3-40 characters and start with a letter.' }, { status: 400 });
   }
   if (!REGIONS.has(region)) return NextResponse.json({ error: 'Unsupported database region.' }, { status: 400 });
+  if (!testMode && engine === 'vector') {
+    return NextResponse.json({ error: 'Live vector provisioning is unavailable: the pgvector extension is not configured.' }, { status: 501 });
+  }
 
   const hourly = testMode ? 0 : HOURLY_RATE;
   if (!testMode && authGate.wallet.balance < hourly) {

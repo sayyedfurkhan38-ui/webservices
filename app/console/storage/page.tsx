@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Download, File, HardDrive, Loader2, Plus, Trash2, Upload } from 'lucide-react';
 import { useConsoleData } from '@/hooks/useConsoleData';
+import { isSandboxBucket } from '@/lib/storageSandbox';
 import ResourceActionsMenu from '@/components/ResourceActionsMenu';
 
 interface BucketObject {
@@ -18,12 +19,14 @@ export default function StoragePage() {
   const [name, setName] = useState('');
   const [tier, setTier] = useState<'standard' | 'archive'>('standard');
   const [creating, setCreating] = useState(false);
+  const [testMode, setTestMode] = useState(false);
   const [selectedBucketId, setSelectedBucketId] = useState<string>('');
   const [objects, setObjects] = useState<BucketObject[]>([]);
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const buckets = resources.filter((r) => r.kind === 'storage');
+  const sandboxBucketId = buckets.some((b) => b.id === selectedBucketId && isSandboxBucket(b.status_detail)) ? selectedBucketId : '';
 
   useEffect(() => {
     if (!selectedBucketId && buckets.length > 0) {
@@ -39,8 +42,9 @@ export default function StoragePage() {
   };
 
   useEffect(() => {
-    void loadObjects(selectedBucketId);
-  }, [selectedBucketId]);
+    setObjects([]);
+    if (sandboxBucketId) void loadObjects(sandboxBucketId).catch(() => setMessage({ ok: false, text: 'Could not load sandbox objects.' }));
+  }, [sandboxBucketId]);
 
   const create = async () => {
     setCreating(true);
@@ -49,13 +53,13 @@ export default function StoragePage() {
       const res = await fetch('/api/storage', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, tier }),
+        body: JSON.stringify({ name, tier, test_mode: testMode }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         setMessage({ ok: false, text: json.error || `Bucket creation failed (${res.status})` });
       } else {
-        setMessage({ ok: true, text: `Bucket "${json.resource.name}" created in CWS S3 Object Storage Core.` });
+        setMessage({ ok: true, text: testMode ? `Sandbox bucket "${json.resource.name}" created locally.` : `Provider bucket "${json.resource.name}" created.` });
         setSelectedBucketId(json.resource.id);
         setName('');
         await refresh();
@@ -68,7 +72,7 @@ export default function StoragePage() {
   };
 
   const remove = async (id: string, bucketName: string) => {
-    if (!confirm(`Delete bucket "${bucketName}"? Objects inside are permanently removed.`)) return;
+    if (!confirm(`Delete bucket "${bucketName}"?`)) return;
     try {
       const res = await fetch(`/api/storage?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
       if (res.ok) {
@@ -81,18 +85,18 @@ export default function StoragePage() {
   };
 
   const uploadFile = async (file: File) => {
-    if (!selectedBucketId) return;
+    if (!sandboxBucketId) return;
     setUploading(true);
     setMessage(null);
     try {
       const form = new FormData();
-      form.append('bucket_id', selectedBucketId);
+      form.append('bucket_id', sandboxBucketId);
       form.append('file', file);
       const res = await fetch('/api/storage/objects', { method: 'POST', body: form });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || 'Upload failed.');
-      setMessage({ ok: true, text: `Uploaded "${json.object.key}".` });
-      await loadObjects(selectedBucketId);
+      setMessage({ ok: true, text: `Stored "${json.object.key}" in sandbox memory.` });
+      await loadObjects(sandboxBucketId);
     } catch (err) {
       setMessage({ ok: false, text: err instanceof Error ? err.message : 'Upload failed.' });
     } finally {
@@ -101,16 +105,22 @@ export default function StoragePage() {
   };
 
   const deleteObj = async (key: string) => {
-    await fetch(`/api/storage/objects?bucket_id=${encodeURIComponent(selectedBucketId)}&key=${encodeURIComponent(key)}`, { method: 'DELETE' });
-    await loadObjects(selectedBucketId);
+    if (!sandboxBucketId) return;
+    try {
+      const res = await fetch(`/api/storage/objects?bucket_id=${encodeURIComponent(sandboxBucketId)}&key=${encodeURIComponent(key)}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Could not delete the sandbox object.');
+      await loadObjects(sandboxBucketId);
+    } catch (err) {
+      setMessage({ ok: false, text: err instanceof Error ? err.message : 'Could not delete the sandbox object.' });
+    }
   };
 
   return (
     <div className="p-6 lg:p-8">
       <header className="mb-8">
-        <h1 className="text-2xl font-bold tracking-tight text-white">S3 Object &amp; Block Storage</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-white">Object Storage</h1>
         <p className="mt-1 text-sm text-slate-500">
-          CWS S3 Object Storage Core · Provision buckets, upload/download objects, and manage archive snapshots.
+          Manage provider buckets or try temporary, local object operations in sandbox.
         </p>
       </header>
 
@@ -151,8 +161,13 @@ export default function StoragePage() {
             ))}
           </div>
 
-          <button
-            onClick={create}
+           <label className="mt-4 flex items-center gap-2 text-sm text-slate-300">
+             <input type="checkbox" checked={testMode} onChange={(e) => setTestMode(e.target.checked)} />
+             Sandbox bucket (local and temporary)
+           </label>
+
+           <button
+             onClick={create}
             disabled={creating || !name.trim()}
             className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-cyan-400 to-sky-400 py-3 text-sm font-semibold text-[#04121a] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
           >
@@ -215,12 +230,15 @@ export default function StoragePage() {
             </div>
           </div>
 
-          {selectedBucketId && (
+          {selectedBucketId && !sandboxBucketId && (
+            <p className="text-sm text-slate-400">Console object operations are not available for provider buckets.</p>
+          )}
+          {sandboxBucketId && (
             <div className="rounded-xl border border-white/10 bg-white/[0.025] p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-semibold text-white">Bucket Objects</h3>
-                  <p className="text-xs text-slate-500">Upload, download, or delete objects (up to 5 MB each)</p>
+                  <h3 className="text-sm font-semibold text-white">Sandbox Objects</h3>
+                  <p className="text-xs text-slate-500">Objects are stored in temporary server memory only (up to 5 MB each).</p>
                 </div>
                 <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-cyan-400/40 bg-cyan-400/10 px-3.5 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-400/20">
                   {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
@@ -238,7 +256,7 @@ export default function StoragePage() {
               </div>
               <div className="divide-y divide-white/5 rounded-lg border border-white/10">
                 {objects.length === 0 && (
-                  <p className="px-4 py-6 text-center text-xs text-slate-500">Bucket is empty. Upload a file to test S3 object operations.</p>
+                  <p className="px-4 py-6 text-center text-xs text-slate-500">Bucket is empty. Upload a file to try local object operations.</p>
                 )}
                 {objects.map((obj) => (
                   <div key={obj.key} className="flex items-center gap-3 px-4 py-2.5 text-xs">

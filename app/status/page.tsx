@@ -11,7 +11,7 @@ export default function StatusPage() {
         </div>
         <h1 className="mt-6 text-3xl font-bold tracking-tight text-white">System Status</h1>
         <p className="mt-3 leading-7 text-slate-400">
-          These checks verify live connectivity to the configured cloud and platform services.
+          These read-only checks show configuration or provider reachability. They do not verify provisioning, billing, or production readiness.
         </p>
         <div className="mt-7">
           <ServiceHealth />

@@ -1,10 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireAuthenticatedUser } from '@/lib/apiWallet';
-import {
-  appendAuditLogResilient,
-  getResourceResilient,
-  updateResourceResilient,
-} from '@/lib/consoleDb';
+import { appendAuditLogResilient, getResourceResilient, updateResourceResilient } from '@/lib/consoleDb';
 
 const ACTIONS = new Set(['start', 'stop', 'reboot', 'copy_endpoint', 'view_logs', 'terminate']);
 
@@ -14,27 +10,40 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
     return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
   }
   const { id } = await context.params;
-  const body = await req.json().catch(() => ({}));
-  const action = body.action;
+  const body = await req.json().catch(() => null);
+  const action = body?.action;
   if (typeof action !== 'string' || !ACTIONS.has(action)) {
     return NextResponse.json({ error: 'Unsupported resource action.' }, { status: 400 });
   }
 
   const resource = await getResourceResilient(authGate.supabase, authGate.userId, id);
-  if (!resource) {
-    return NextResponse.json({ error: 'Resource not found.' }, { status: 404 });
+  if (!resource) return NextResponse.json({ error: 'Resource not found.' }, { status: 404 });
+  if (resource.kind !== 'compute' && resource.kind !== 'gpu') {
+    return NextResponse.json({ error: 'Use the resource module for this resource type.' }, { status: 409 });
   }
 
-  const providerId = resource.external_id || resource.id;
-  const controlPlane = process.env.CWS_CONTROL_PLANE_URL?.replace(/\/+$/, '');
-  const controlToken = process.env.CWS_CONTROL_PLANE_TOKEN;
+  const providerId = resource.external_id;
+  const placeholder = /^cws-(?:vm|gpu)-[0-9a-f]{8}$/.test(providerId ?? '');
+  const sandbox = placeholder && resource.hourly_rate === 0 && resource.status_detail?.endsWith(' · sandbox test-launch');
+  const isReadAction = action === 'copy_endpoint' || action === 'view_logs';
+  const nextStatus = action === 'stop' ? 'paused' : action === 'terminate' ? 'terminated' : 'running';
+  let statusDetail: string;
 
-  // Attempt native upstream control plane if configured
-  if (controlPlane && controlToken) {
+  if (sandbox) {
+    if (isReadAction) return NextResponse.json({ error: 'Sandbox resources have no provider endpoint or logs.' }, { status: 409 });
+    statusDetail = `Local simulation: ${action} · sandbox test-launch`;
+  } else {
+    if (!providerId || placeholder) {
+      return NextResponse.json({ error: 'The provider resource ID is not confirmed.' }, { status: 409 });
+    }
+    const controlPlane = process.env.CWS_CONTROL_PLANE_URL?.replace(/\/+$/, '');
+    const controlToken = process.env.CWS_CONTROL_PLANE_TOKEN;
+    if (!controlPlane || !controlToken) {
+      return NextResponse.json({ error: 'Provider lifecycle operation is unavailable.' }, { status: 503 });
+    }
     try {
-      const isReadAction = action === 'copy_endpoint' || action === 'view_logs';
-      const actionUrl = `${controlPlane}/v1/resources/${encodeURIComponent(providerId)}/${action === 'view_logs' ? 'logs' : action === 'copy_endpoint' ? 'endpoint' : 'actions'}`;
-      const upstream = await fetch(actionUrl, {
+      const path = action === 'view_logs' ? 'logs' : action === 'copy_endpoint' ? 'endpoint' : 'actions';
+      const response = await fetch(`${controlPlane}/v1/resources/${encodeURIComponent(providerId)}/${path}`, {
         method: isReadAction ? 'GET' : 'POST',
         headers: {
           Authorization: `Bearer ${controlToken}`,
@@ -42,80 +51,27 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
         },
         ...(isReadAction ? {} : { body: JSON.stringify({ action }) }),
         cache: 'no-store',
+        redirect: 'error',
         signal: AbortSignal.timeout(10000),
       });
-      if (upstream.ok) {
-        const result = await upstream.json().catch(() => ({}));
-        if (!isReadAction) {
-          const nextStatus = action === 'start' || action === 'reboot'
-            ? 'running'
-            : action === 'stop'
-              ? 'paused'
-              : 'terminated';
-          await updateResourceResilient(authGate.supabase, authGate.userId, resource.id, {
-            status: nextStatus,
-            status_detail: result.status_detail || `Action applied: ${action}`,
-          });
-          await appendAuditLogResilient(authGate.supabase, authGate.userId, action, resource.kind, resource.id, `${action} on ${resource.name}`);
-        }
-        return NextResponse.json(result);
+      if (!response.ok) throw new Error('Lifecycle request failed');
+      const result = await response.json();
+      if (action === 'copy_endpoint' && typeof result?.endpoint === 'string' && result.endpoint) {
+        return NextResponse.json({ endpoint: result.endpoint });
       }
+      if (action === 'view_logs' && typeof result?.logs === 'string') return NextResponse.json({ logs: result.logs });
+      if (isReadAction || result?.status !== nextStatus) throw new Error('Lifecycle result unconfirmed');
+      statusDetail = `Provider confirmed: ${action}`;
     } catch {
-      // Fall through to control-plane DB update
+      return NextResponse.json({ error: 'Provider action could not be confirmed.' }, { status: 502 });
     }
   }
 
-  // Built-in CrunchWebServices lifecycle execution
-  if (action === 'copy_endpoint') {
-    const endpoint = resource.kind === 'storage'
-      ? `https://${resource.name}.crunchwebservices.storage`
-      : resource.kind === 'cdn'
-        ? `https://${resource.name}.edge.crunchwebservices.com`
-        : resource.kind === 'database'
-          ? `postgresql://${resource.name}.${resource.region}.db.crunchwebservices.internal/cwsdb`
-          : `https://${resource.name}.${resource.region}.cws.internal`;
-    return NextResponse.json({ endpoint });
-  }
-
-  if (action === 'view_logs') {
-    const now = new Date().toISOString();
-    const logs = [
-      `[${resource.created_at}] INFO  Provisioned ${resource.kind} resource "${resource.name}" (${resource.size})`,
-      `[${resource.created_at}] INFO  Region: ${resource.region} · ID: ${providerId}`,
-      `[${now}] INFO  Current lifecycle state: ${resource.status.toUpperCase()}`,
-      `[${now}] INFO  Telemetry heartbeat nominal · 0 errors recorded`,
-    ].join('\n');
-    return NextResponse.json({ logs });
-  }
-
-  const statusMap = {
-    start: 'running' as const,
-    stop: 'paused' as const,
-    reboot: 'running' as const,
-    terminate: 'terminated' as const,
-  };
-  const nextStatus = statusMap[action as keyof typeof statusMap];
-  const timestamp = new Date().toISOString().slice(11, 19);
-  const statusDetail = action === 'reboot'
-    ? `${resource.size} · rebooted at ${timestamp} UTC`
-    : action === 'start'
-      ? `${resource.size} · started at ${timestamp} UTC`
-      : action === 'stop'
-        ? `${resource.size} · stopped at ${timestamp} UTC`
-        : `terminated at ${timestamp} UTC`;
-
-  await updateResourceResilient(authGate.supabase, authGate.userId, resource.id, {
+  const updated = await updateResourceResilient(authGate.supabase, authGate.userId, resource.id, {
     status: nextStatus,
     status_detail: statusDetail,
   });
-  await appendAuditLogResilient(
-    authGate.supabase,
-    authGate.userId,
-    action,
-    resource.kind,
-    resource.id,
-    `${action.toUpperCase()} executed on ${resource.name}`
-  );
-
-  return NextResponse.json({ ok: true, status: nextStatus, status_detail: statusDetail });
+  if (!updated) return NextResponse.json({ error: 'The local resource status could not be updated.' }, { status: 500 });
+  await appendAuditLogResilient(authGate.supabase, authGate.userId, action, resource.kind, resource.id, `${statusDetail} (${resource.name})`);
+  return NextResponse.json({ ok: true, status: nextStatus, status_detail: statusDetail, mode: sandbox ? 'sandbox' : 'provider' });
 }

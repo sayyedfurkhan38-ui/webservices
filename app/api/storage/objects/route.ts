@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireAuthenticatedUser } from '@/lib/apiWallet';
+import { isSandboxBucket } from '@/lib/storageSandbox';
 import {
   deleteBucketObject,
   getBucketObject,
@@ -20,6 +21,9 @@ export async function GET(req: Request) {
 
   const bucket = await getResourceResilient(authGate.supabase, authGate.userId, bucketId);
   if (!bucket || bucket.kind !== 'storage') return NextResponse.json({ error: 'Bucket not found.' }, { status: 404 });
+  if (!isSandboxBucket(bucket.status_detail)) {
+    return NextResponse.json({ error: 'Console object operations are only available for sandbox buckets. R2 object operations are not implemented.' }, { status: 501 });
+  }
 
   if (key) {
     const obj = getBucketObject(bucketId, key);
@@ -34,7 +38,7 @@ export async function GET(req: Request) {
     });
   }
 
-  return NextResponse.json({ objects: listBucketObjects(bucketId) });
+  return NextResponse.json({ objects: listBucketObjects(bucketId), storage_mode: 'sandbox_memory' });
 }
 
 export async function POST(req: Request) {
@@ -54,6 +58,9 @@ export async function POST(req: Request) {
 
   const bucket = await getResourceResilient(authGate.supabase, authGate.userId, bucketId);
   if (!bucket || bucket.kind !== 'storage') return NextResponse.json({ error: 'Bucket not found.' }, { status: 404 });
+  if (!isSandboxBucket(bucket.status_detail)) {
+    return NextResponse.json({ error: 'Console object operations are only available for sandbox buckets. R2 object operations are not implemented.' }, { status: 501 });
+  }
 
   const safeKey = file.name.replace(/[^a-zA-Z0-9._/-]/g, '_').slice(0, 128) || 'object.bin';
   const buf = Buffer.from(await file.arrayBuffer());
@@ -67,6 +74,7 @@ export async function POST(req: Request) {
   });
 
   return NextResponse.json({
+    storage_mode: 'sandbox_memory',
     object: {
       key: safeKey,
       bucket_id: bucketId,
@@ -84,6 +92,11 @@ export async function DELETE(req: Request) {
   const bucketId = searchParams.get('bucket_id');
   const key = searchParams.get('key');
   if (!bucketId || !key) return NextResponse.json({ error: 'bucket_id and key are required.' }, { status: 400 });
-  deleteBucketObject(bucketId, key);
-  return NextResponse.json({ ok: true });
+  const bucket = await getResourceResilient(authGate.supabase, authGate.userId, bucketId);
+  if (!bucket || bucket.kind !== 'storage') return NextResponse.json({ error: 'Bucket not found.' }, { status: 404 });
+  if (!isSandboxBucket(bucket.status_detail)) {
+    return NextResponse.json({ error: 'Console object operations are only available for sandbox buckets. R2 object operations are not implemented.' }, { status: 501 });
+  }
+  if (!deleteBucketObject(bucketId, key)) return NextResponse.json({ error: 'Object not found.' }, { status: 404 });
+  return NextResponse.json({ ok: true, storage_mode: 'sandbox_memory' });
 }

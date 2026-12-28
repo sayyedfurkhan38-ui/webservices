@@ -22,13 +22,14 @@ export default function ResourceActionsMenu({ resource, onChanged }: { resource:
     return () => document.removeEventListener('mousedown', close);
   }, []);
 
-  const lifecycleSupported = ['compute', 'gpu', 'database', 'cache'].includes(resource.kind);
+  if (resource.kind !== 'compute' && resource.kind !== 'gpu') return null;
+  const sandbox = resource.hourly_rate === 0 && resource.status_detail?.endsWith(' · sandbox test-launch');
   const actions: { id: ResourceAction; label: string; icon: typeof Play; disabled?: boolean; danger?: boolean }[] = [
-    { id: 'start', label: 'Start', icon: Play, disabled: !lifecycleSupported || resource.status === 'running' },
-    { id: 'stop', label: 'Stop', icon: Square, disabled: !lifecycleSupported || resource.status !== 'running' },
-    { id: 'reboot', label: 'Reboot', icon: RotateCcw, disabled: !lifecycleSupported || resource.status !== 'running' },
-    { id: 'copy_endpoint', label: 'Copy endpoint', icon: Clipboard },
-    { id: 'view_logs', label: 'View logs', icon: FileText },
+    { id: 'start', label: 'Start', icon: Play, disabled: resource.status === 'running' },
+    { id: 'stop', label: 'Stop', icon: Square, disabled: resource.status !== 'running' },
+    { id: 'reboot', label: 'Reboot', icon: RotateCcw, disabled: resource.status !== 'running' },
+    { id: 'copy_endpoint', label: 'Copy endpoint', icon: Clipboard, disabled: sandbox },
+    { id: 'view_logs', label: 'View logs', icon: FileText, disabled: sandbox },
     { id: 'terminate', label: 'Terminate', icon: Trash2, danger: true },
   ];
 
@@ -103,7 +104,7 @@ export default function ResourceActionsMenu({ resource, onChanged }: { resource:
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label={`${resource.name} logs`}>
           <div className="w-full max-w-3xl rounded-xl border border-white/10 bg-[#0b101a] p-5">
             <div className="flex items-center justify-between">
-              <h3 className="font-semibold text-white">CloudWatch Logs · {resource.name}</h3>
+              <h3 className="font-semibold text-white">Provider logs · {resource.name}</h3>
               <button aria-label="Close logs" onClick={() => setLogs(null)} className="text-slate-400 hover:text-white">
                 <X className="h-4 w-4" />
               </button>

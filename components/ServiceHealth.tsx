@@ -3,19 +3,19 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, CircleHelp, Loader2, XCircle } from 'lucide-react';
 
-type CheckStatus = 'operational' | 'unavailable' | 'not_configured';
+type CheckStatus = 'reachable' | 'configured_unverified' | 'unavailable' | 'not_configured' | 'unknown';
 type ServiceCheck = { id: string; name: string; status: CheckStatus };
 
 const INITIAL_CHECKS: ServiceCheck[] = [
-  { id: 'compute', name: 'CWS Compute & GPU Fabric', status: 'not_configured' },
-  { id: 'storage', name: 'CWS S3 Object Storage Core', status: 'not_configured' },
-  { id: 'cdn', name: 'CWS Global Edge CDN', status: 'not_configured' },
-  { id: 'ai', name: 'CWS AI Inference Engine', status: 'not_configured' },
-  { id: 'managed-sql', name: 'CWS Managed SQL Engine', status: 'not_configured' },
-  { id: 'managed-cache', name: 'CWS Managed Cache Engine', status: 'not_configured' },
-  { id: 'messaging', name: 'CWS Enterprise Messaging', status: 'not_configured' },
-  { id: 'payments', name: 'CWS Wallet Payments', status: 'not_configured' },
-  { id: 'control-plane', name: 'CWS Control Plane & DB', status: 'not_configured' },
+  { id: 'compute', name: 'CWS Compute & GPU Fabric', status: 'unknown' },
+  { id: 'storage', name: 'CWS S3 Object Storage Core', status: 'unknown' },
+  { id: 'cdn', name: 'CWS Global Edge CDN', status: 'unknown' },
+  { id: 'ai', name: 'CWS AI Inference Engine', status: 'unknown' },
+  { id: 'managed-sql', name: 'CWS Managed SQL Engine', status: 'unknown' },
+  { id: 'managed-cache', name: 'CWS Managed Cache Engine', status: 'unknown' },
+  { id: 'messaging', name: 'CWS Enterprise Messaging', status: 'unknown' },
+  { id: 'payments', name: 'CWS Wallet Payments', status: 'unknown' },
+  { id: 'control-plane', name: 'CWS Control Plane & DB', status: 'unknown' },
 ];
 
 export default function ServiceHealth() {
@@ -27,11 +27,12 @@ export default function ServiceHealth() {
     const refresh = async () => {
       try {
         const response = await fetch('/api/health-check', { cache: 'no-store' });
-        if (!response.ok) return;
+        if (!response.ok) throw new Error('Health check unavailable');
         const result = await response.json() as { checks?: ServiceCheck[] };
-        if (active && Array.isArray(result.checks)) setChecks(result.checks);
+        if (!Array.isArray(result.checks)) throw new Error('Missing health checks');
+        if (active) setChecks(result.checks);
       } catch {
-        // Keep last state
+        if (active) setChecks(INITIAL_CHECKS);
       } finally {
         if (active) setLoading(false);
       }
@@ -45,29 +46,30 @@ export default function ServiceHealth() {
   }, []);
 
   return (
-    <section aria-label="Live CloudWatch service health" className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+    <section aria-label="Provider connectivity checks" className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-emerald-400" />
-          <h2 className="text-sm font-semibold text-white">CloudWatch Live Service Health</h2>
+          <h2 className="text-sm font-semibold text-white">Provider connectivity</h2>
         </div>
-        <span className="text-[11px] text-slate-500">Auto-refreshes every 60s</span>
+        <span className="text-[11px] text-slate-500">Read-only checks · refresh every 60s</span>
       </div>
       <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {checks.map((check) => {
-          const operational = check.status === 'operational';
+          const reachable = check.status === 'reachable';
           const unavailable = check.status === 'unavailable';
-          const Icon = loading ? Loader2 : operational ? CheckCircle2 : unavailable ? XCircle : CircleHelp;
+          const Icon = loading ? Loader2 : reachable ? CheckCircle2 : unavailable ? XCircle : CircleHelp;
           const label = loading
             ? 'Checking'
-            : operational
-              ? 'Operational'
+            : reachable
+              ? 'Reachable'
               : unavailable
-                ? 'Degraded'
-                : 'Sandbox Ready';
+                ? 'Probe failed'
+                : check.status === 'configured_unverified'
+                  ? 'Configured · not probed'
+                  : check.status === 'not_configured' ? 'Not configured' : 'Unknown';
           const color = loading
             ? 'text-slate-400'
-            : operational
+            : reachable
               ? 'text-emerald-300'
               : unavailable
                 ? 'text-amber-300'

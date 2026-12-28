@@ -7,6 +7,7 @@ import {
   listResourcesResilient,
 } from '@/lib/consoleDb';
 import { getR2Credentials, requestR2 } from '@/lib/r2';
+import { isSandboxBucket } from '@/lib/storageSandbox';
 
 interface BucketBody {
   name?: string;
@@ -54,6 +55,9 @@ export async function POST(req: Request) {
     const r2Credentials = getR2Credentials();
     if (!accountId || (!providerToken && !r2Credentials)) {
       return NextResponse.json({ error: 'Bucket provisioning is unavailable.' }, { status: 503 });
+    }
+    if (tier === 'archive' && !providerToken) {
+      return NextResponse.json({ error: 'The configured adapter cannot confirm archive storage class.' }, { status: 501 });
     }
     try {
       if (providerToken) {
@@ -104,8 +108,7 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: 'Bucket not found.' }, { status: 404 });
   }
 
-  const localOnly = bucket.status_detail === bucketDetail('standard', 'sandbox') ||
-    bucket.status_detail === bucketDetail('archive', 'sandbox');
+  const localOnly = isSandboxBucket(bucket.status_detail);
   if (!localOnly) {
     // Legacy fallbacks stored the bucket name even when creation was not confirmed.
     const confirmed = bucket.status_detail === bucketDetail('standard', 'active') ||
