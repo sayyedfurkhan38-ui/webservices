@@ -7,7 +7,8 @@ import {
   listResourcesResilient,
 } from '@/lib/consoleDb';
 import { getR2Credentials, requestR2 } from '@/lib/r2';
-import { isSandboxBucket } from '@/lib/storageSandbox';
+import { isManagedR2BucketDetail, isSandboxBucket, managedR2BucketDetail } from '@/lib/storageSandbox';
+import { createManagedR2BucketName, isManagedR2BucketForTenant, MANAGED_R2_BUCKET_PATTERN } from '@/lib/r2ObjectPolicy';
 
 interface BucketBody {
   name?: string;
@@ -31,7 +32,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
   }
 
-  const name = (body.name || '').trim().toLowerCase();
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return NextResponse.json({ error: 'Expected a bucket object.' }, { status: 400 });
+  }
+  const name = typeof body.name === 'string' ? body.name.trim().toLowerCase() : '';
+  if (body.tier !== undefined && body.tier !== 'standard' && body.tier !== 'archive') {
+    return NextResponse.json({ error: 'Unsupported storage class.' }, { status: 400 });
+  }
   const tier = body.tier === 'archive' ? 'archive' : 'standard';
   const testMode = body.test_mode === true;
 
@@ -47,9 +54,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: `Bucket "${name}" already exists` }, { status: 409 });
   }
 
-  const detail = bucketDetail(tier, testMode ? 'sandbox' : 'active');
+  const detail = testMode ? bucketDetail(tier, 'sandbox') : managedR2BucketDetail(tier);
+  const physicalName = testMode ? name : createManagedR2BucketName(authGate.userId);
 
   if (!testMode) {
+    if (!authGate.supabase) return NextResponse.json({ error: 'Durable bucket ownership storage is unavailable.' }, { status: 503 });
     const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
     const providerToken = process.env.CLOUDFLARE_API_TOKEN;
     const r2Credentials = getR2Credentials();
@@ -64,15 +73,15 @@ export async function POST(req: Request) {
         const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/r2/buckets`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${providerToken}` },
-          body: JSON.stringify({ name, storageClass: tier === 'archive' ? 'InfrequentAccess' : 'Standard' }),
+          body: JSON.stringify({ name: physicalName, storageClass: tier === 'archive' ? 'InfrequentAccess' : 'Standard' }),
           redirect: 'error',
           signal: AbortSignal.timeout(12000),
         });
         if (!res.ok) throw new Error('Cloudflare bucket creation failed');
         const json = await res.json();
-        if (json?.success !== true || json.result?.name !== name) throw new Error('Cloudflare bucket creation unconfirmed');
+        if (json?.success !== true || json.result?.name !== physicalName) throw new Error('Cloudflare bucket creation unconfirmed');
       } else if (r2Credentials) {
-        const response = await requestR2(accountId, r2Credentials, 'PUT', name);
+        const response = await requestR2(accountId, r2Credentials, 'PUT', physicalName);
         if (response.status !== 200 || response.redirected) throw new Error('R2 bucket creation failed');
       }
     } catch {
@@ -80,18 +89,21 @@ export async function POST(req: Request) {
     }
   }
 
-  const resource = await insertResourceResilient(authGate.supabase, authGate.userId, {
-    name,
-    kind: 'storage',
-    region: 'auto',
-    size: tier === 'archive' ? 'Archive · 0 GB' : 'Standard · 0 GB',
-    hourly_rate: 0,
-    status: 'running',
-    status_detail: detail,
-    external_id: name,
-  });
-
-  return NextResponse.json({ resource, monthly_per_gb: 2.1 }, { status: 201 });
+  try {
+    const resource = await insertResourceResilient(authGate.supabase, authGate.userId, {
+      name,
+      kind: 'storage',
+      region: 'auto',
+      size: tier === 'archive' ? 'Archive · 0 GB' : 'Standard · 0 GB',
+      hourly_rate: 0,
+      status: 'running',
+      status_detail: detail,
+      external_id: physicalName,
+    }, { requirePersistent: !testMode });
+    return NextResponse.json({ resource, storage_mode: testMode ? 'sandbox_memory' : 'r2' }, { status: 201 });
+  } catch {
+    return NextResponse.json({ error: 'Bucket ownership could not be saved. The provider record may need reconciliation.' }, { status: 503 });
+  }
 }
 
 export async function DELETE(req: Request) {
@@ -114,7 +126,12 @@ export async function DELETE(req: Request) {
     const confirmed = bucket.status_detail === bucketDetail('standard', 'active') ||
       bucket.status_detail === bucketDetail('archive', 'active');
     const bucketName = bucket.external_id;
-    if (!confirmed || !bucketName) {
+    const tenantManaged = isManagedR2BucketDetail(bucket.status_detail);
+    const isManagedName = bucketName !== null && MANAGED_R2_BUCKET_PATTERN.test(bucketName);
+    const authorized = tenantManaged || isManagedName
+      ? tenantManaged && bucket.table !== 'memory' && isManagedR2BucketForTenant(bucketName, authGate.userId)
+      : confirmed;
+    if (!authorized || !bucketName) {
       return NextResponse.json({ error: 'Bucket ownership could not be confirmed from the local record.' }, { status: 409 });
     }
     const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;

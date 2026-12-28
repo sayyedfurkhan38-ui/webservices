@@ -7,7 +7,7 @@ The catalog has **187 entries in 20 categories**: 100 named definitions and 87 g
 ## Release gates in this branch
 
 - Paid compute and cache creation remain blocked until provider contract and lifecycle verification. The sandbox creates no provider instance or wallet charge. Cache cleanup by name is intentionally disabled for legacy paid records.
-- Live vector launch is blocked until pgvector is installed and verified. Object browsing is temporary sandbox storage, not an R2 data plane. The signed S3 fallback rejects archive requests rather than silently creating a different class.
+- Live vector launch is blocked until pgvector is installed and verified. Legacy buckets remain unchanged. Newly tenant-managed buckets have opt-in R2 object CRUD; see [the R2 release notes](r2-objects.md). The signed S3 fallback rejects archive requests rather than silently creating a different class.
 - Provider email returns success only when accepted by Resend. Resource lifecycle failures retain the local status rather than fabricating results, and noncompute resources must use their dedicated modules. Health distinguishes configured, reachable, and unknown.
 - Historical records are unchanged and still need reconciliation. The browser usage ticker and server meter remain separate; the checked-in Vercel schedule is daily, not hourly. Do not enable paid launches based on this assessment.
 
@@ -56,7 +56,7 @@ GitHub contained the following 30 Next.js route files on the audit base. Listed 
 | `/api/payment/razorpay-verify` | POST |
 | `/api/platform` | GET, POST, DELETE |
 | `/api/resources/[id]/actions` | POST |
-| `/api/storage/objects` | GET, POST, DELETE |
+| `/api/storage/objects` | GET, POST, PUT, DELETE |
 | `/api/storage` | POST, DELETE |
 | `/api/support-ai` | POST |
 | `/api/wallet/deposit-intent` | GET, POST |

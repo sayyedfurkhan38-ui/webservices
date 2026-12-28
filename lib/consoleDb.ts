@@ -379,7 +379,8 @@ export async function insertResourceResilient(
     status?: ResourceStatus;
     status_detail?: string | null;
     external_id?: string | null;
-  }
+  },
+  options?: { requirePersistent?: boolean }
 ): Promise<CloudResource> {
   const row = {
     user_id: userId,
@@ -412,6 +413,8 @@ export async function insertResourceResilient(
       }
     }
   }
+
+  if (options?.requirePersistent) throw new Error('Resource persistence could not be confirmed');
 
   const fallback: CloudResource & { user_id: string } = {
     id: randomUUID(),
