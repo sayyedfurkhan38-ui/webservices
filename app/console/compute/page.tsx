@@ -59,7 +59,7 @@ export default function ComputePage() {
       } else {
         setMessage({
           ok: true,
-          text: `${json.resource.name} provisioned on E2E Networks — first hour billed to wallet.`,
+          text: `${json.resource.name} provisioned on CWS Compute Fabric — first hour billed to wallet.`,
         });
         setName('');
         await refresh();

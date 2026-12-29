@@ -39,6 +39,10 @@ interface RazorpayOptions {
   name: string;
   description: string;
   order_id: string;
+  theme?: { color?: string };
+  prefill?: { name?: string };
+  notes?: Record<string, string>;
+  retry?: { enabled?: boolean; max_count?: number };
   handler(response: RazorpayResponse): void;
   modal: { ondismiss(): void };
 }
@@ -191,8 +195,16 @@ export default function BillingPage() {
         amount: order.amount,
         currency: order.currency,
         name: 'CrunchWebServices',
-        description: 'Prepaid Wallet Deposit',
+        description: 'CrunchWebServices Cloud Wallet Deposit',
         order_id: order.order_id,
+        theme: { color: '#06b6d4' },
+        prefill: {
+          name: orgProfile?.legal_name || orgProfile?.organization_name || 'CrunchWebServices Customer',
+        },
+        notes: {
+          brand: 'CrunchWebServices',
+        },
+        retry: { enabled: true, max_count: 2 },
         handler: async (payment) => {
           try {
             const verify = await fetch('/api/payment/razorpay-verify', {
@@ -248,9 +260,9 @@ export default function BillingPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           amount: value,
-          company,
+          company_name: company.trim(),
           utr: utr.trim(),
-          method: tab,
+          payment_method: tab === 'india' ? 'upi' : 'neft_rtgs',
         }),
       });
       const result = await response.json().catch(() => ({}));

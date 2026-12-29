@@ -64,7 +64,7 @@ export default function ServiceHealth() {
               ? 'Operational'
               : unavailable
                 ? 'Degraded'
-                : 'Sandbox Ready';
+                : 'Not Configured';
           const color = loading
             ? 'text-slate-400'
             : operational

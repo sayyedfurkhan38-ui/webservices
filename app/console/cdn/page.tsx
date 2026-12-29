@@ -47,7 +47,7 @@ export default function CdnPage() {
       } else {
         setMessage({
           ok: true,
-          text: `Bunny.net pull zone "${json.resource.name}" provisioned for origin ${origin}.`,
+          text: `CWS Edge CDN pull zone "${json.resource.name}" provisioned for origin ${origin}.`,
         });
         setName('');
         setOrigin('');
@@ -70,7 +70,7 @@ export default function CdnPage() {
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || `Pull zone deletion failed (${res.status})`);
       setConfirmDeleteId(null);
-      setMessage({ ok: true, text: `Deleted pull zone "${zoneName}" from Bunny.net.` });
+      setMessage({ ok: true, text: `Deleted pull zone "${zoneName}" from CWS Global Edge CDN.` });
       await refresh();
     } catch (error) {
       setMessage({ ok: false, text: error instanceof Error ? error.message : 'Could not delete the pull zone.' });
@@ -114,7 +114,7 @@ export default function CdnPage() {
           <Globe className="h-6 w-6 text-cyan-300" /> CDN, Custom Hostnames &amp; SSL
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          Powered by Bunny.net Pull Zones · Real create, inspect, cache purge, custom hostname, free SSL, and Force SSL controls.
+          CWS Global Edge CDN · Create, inspect, cache purge, custom hostname, free SSL, and Force SSL controls.
         </p>
       </header>
 
@@ -176,7 +176,7 @@ export default function CdnPage() {
           <div className="space-y-4">
             {zones.length === 0 && (
               <div className="rounded-xl border border-white/10 p-10 text-center text-slate-500">
-                No pull zones yet — configure BUNNY_API_KEY and create your first zone above.
+                No pull zones yet — create your first edge zone above once the CDN connector is configured.
               </div>
             )}
             {zones.map((z) => {
@@ -196,7 +196,7 @@ export default function CdnPage() {
                       <div className="truncate text-sm font-semibold text-white">{z.name}</div>
                       <div className="truncate text-[12px] text-slate-500">{z.status_detail}</div>
                       <div className="truncate text-[11px] text-cyan-300/80">
-                        Local ID: {z.id} {z.external_id ? `· Bunny ID: ${z.external_id}` : ''}
+                        Local ID: {z.id} {z.external_id ? `· Edge ID: ${z.external_id}` : ''}
                       </div>
                     </div>
                     <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
@@ -206,7 +206,7 @@ export default function CdnPage() {
                     </span>
                     <button
                       disabled={isBusy}
-                      onClick={() => void patchZone(z.id, { action: 'inspect' }, () => `Fetched live Bunny.net config for "${z.name}".`)}
+                      onClick={() => void patchZone(z.id, { action: 'inspect' }, () => `Fetched live edge config for "${z.name}".`)}
                       className="inline-flex items-center gap-1 rounded-md border border-white/10 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 hover:border-cyan-400/40 disabled:opacity-50"
                     >
                       <RefreshCw className={`h-3 w-3 ${isBusy ? 'animate-spin' : ''}`} /> Inspect

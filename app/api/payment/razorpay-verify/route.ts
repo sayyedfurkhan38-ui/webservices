@@ -90,9 +90,42 @@ export async function POST(request: Request) {
     payment.order_id !== orderId ||
     payment.amount !== order.amount ||
     payment.currency !== 'INR' ||
-    payment.status !== 'captured'
+    (payment.status !== 'captured' && payment.status !== 'authorized')
   ) {
-    return NextResponse.json({ error: 'Razorpay payment is not an authorized deposit for this account.' }, { status: 400 });
+    return NextResponse.json({ error: 'Payment could not be authorized for this account.' }, { status: 400 });
+  }
+
+  let confirmedStatus = payment.status;
+  if (confirmedStatus === 'authorized') {
+    const captureRes = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/capture`, {
+      method: 'POST',
+      headers: {
+        Authorization: authorization,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ amount: order.amount, currency: 'INR' }),
+      cache: 'no-store',
+    });
+    if (captureRes.ok) {
+      const captured = await captureRes.json().catch(() => null) as { status?: string } | null;
+      confirmedStatus = captured?.status || '';
+    } else {
+      // Check if Razorpay auto-captured it right before our capture request raced
+      const recheck = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`, {
+        headers: { Authorization: authorization },
+        cache: 'no-store',
+      });
+      if (recheck.ok) {
+        const latest = await recheck.json().catch(() => null) as { status?: string } | null;
+        confirmedStatus = latest?.status || '';
+      }
+    }
+  }
+
+  if (confirmedStatus !== 'captured') {
+    return NextResponse.json({
+      error: 'Payment is still confirming with your bank/UPI app. If debited, funds will auto-credit once confirmed via webhook.',
+    }, { status: 409 });
   }
 
   const amount = order.amount / 100;

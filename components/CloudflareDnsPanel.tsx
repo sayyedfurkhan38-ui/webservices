@@ -43,16 +43,16 @@ export default function CloudflareDnsPanel() {
     try {
       const res = await fetch('/api/networking/dns', { cache: 'no-store' });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || `Failed to load Cloudflare zones (${res.status}).`);
+      if (!res.ok) throw new Error(data.error || `Failed to load DNS zones (${res.status}).`);
       const list = Array.isArray(data.zones) ? data.zones as DnsZone[] : [];
       setZones(list);
       if (list.length > 0 && !selectedZoneId) {
         setSelectedZoneId(list[0].id);
         void loadRecords(list[0].id);
       }
-      if (list.length === 0) setMessage({ ok: true, text: 'No authorized Cloudflare zones returned for this token.' });
+      if (list.length === 0) setMessage({ ok: true, text: 'No authorized DNS zones returned for this account.' });
     } catch (error) {
-      setMessage({ ok: false, text: error instanceof Error ? error.message : 'Cloudflare DNS lookup failed.' });
+      setMessage({ ok: false, text: error instanceof Error ? error.message : 'CWS Managed DNS lookup failed.' });
     } finally {
       setLoadingZones(false);
     }
@@ -119,7 +119,7 @@ export default function CloudflareDnsPanel() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `DNS delete failed (${res.status}).`);
-      setMessage({ ok: true, text: 'DNS record deleted from Cloudflare.' });
+      setMessage({ ok: true, text: 'DNS record deleted.' });
       await loadRecords(selectedZoneId);
     } catch (error) {
       setMessage({ ok: false, text: error instanceof Error ? error.message : 'Could not delete DNS record.' });
@@ -133,10 +133,10 @@ export default function CloudflareDnsPanel() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="flex items-center gap-2 text-lg font-semibold text-white">
-            <Globe2 className="h-5 w-5 text-cyan-300" /> Authoritative DNS (Cloudflare API v4)
+            <Globe2 className="h-5 w-5 text-cyan-300" /> CWS Managed Authoritative DNS
           </h2>
           <p className="mt-1 text-xs text-slate-500">
-            Manage A, AAAA, CNAME, TXT, MX, and NS records directly on Cloudflare zones. Requires CLOUDFLARE_API_TOKEN (Zone DNS Edit).
+            Manage A, AAAA, CNAME, TXT, MX, and NS records directly on your authorized DNS zones.
           </p>
         </div>
         <button
@@ -146,7 +146,7 @@ export default function CloudflareDnsPanel() {
           className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-cyan-400/40 disabled:opacity-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loadingZones ? 'animate-spin' : ''}`} />
-          {zones.length > 0 ? 'Refresh Zones' : 'Load Cloudflare Zones'}
+          {zones.length > 0 ? 'Refresh Zones' : 'Load DNS Zones'}
         </button>
       </div>
 

@@ -57,14 +57,31 @@ export async function POST(request: Request) {
       amount: Math.round(amount * 100),
       currency: 'INR',
       receipt: `cws_${randomUUID().replace(/-/g, '').slice(0, 24)}`,
-      notes: { user_id: userId },
+      notes: {
+        user_id: userId,
+        brand: 'CrunchWebServices',
+        product: 'CrunchWebServices Cloud Wallet Deposit',
+      },
     }),
     cache: 'no-store',
   });
 
   if (!response.ok) {
-    console.error('Razorpay order creation failed.', await response.text());
-    return NextResponse.json({ error: 'Could not create a Razorpay payment order.' }, { status: 502 });
+    const errText = await response.text().catch(() => '');
+    console.error('Razorpay order creation failed.', response.status, errText);
+    let reason = '';
+    try {
+      const parsed = JSON.parse(errText) as { error?: { description?: string } };
+      if (typeof parsed?.error?.description === 'string') {
+        reason = parsed.error.description.slice(0, 140);
+      }
+    } catch {
+      // ignore non-JSON body
+    }
+    return NextResponse.json(
+      { error: reason ? `Payment order failed: ${reason}` : 'Could not create a payment order. Check gateway settings and retry.' },
+      { status: 502 }
+    );
   }
 
   const order = await response.json() as { id?: string; amount?: number; currency?: string };

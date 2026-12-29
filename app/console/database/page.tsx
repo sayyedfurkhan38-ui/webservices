@@ -46,7 +46,7 @@ export default function DatabasePage() {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || `Resource creation failed (${response.status}).`);
       setConnectionUri(result.connection_uri || '');
-      const label = kind === 'vector' ? 'Neon PostgreSQL (pgvector-ready)' : kind === 'database' ? 'Neon PostgreSQL database' : 'Upstash Redis cache';
+      const label = kind === 'vector' ? 'CWS Vector DB (pgvector-ready)' : kind === 'database' ? 'CWS Managed PostgreSQL database' : 'CWS Managed Redis cache';
       setMessage({ ok: true, text: result.note ? `${label} created. ${result.note}` : `${label} created. Save the connection URI now.` });
       setName('');
       await refresh();
@@ -103,7 +103,7 @@ export default function DatabasePage() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `Branch creation failed (${res.status}).`);
       setBranchInputs((prev) => ({ ...prev, [resourceId]: '' }));
-      setMessage({ ok: true, text: `Created Neon branch "${branchName}".` });
+      setMessage({ ok: true, text: `Created database branch "${branchName}".` });
       await loadBranches(resourceId);
     } catch (cause) {
       setMessage({ ok: false, text: cause instanceof Error ? cause.message : 'Could not create branch.' });
@@ -152,7 +152,7 @@ export default function DatabasePage() {
       <header className="mb-8">
         <h1 className="text-2xl font-bold tracking-tight text-white">RDS &amp; Managed Databases</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Neon PostgreSQL (with pgvector &amp; database branching) and Upstash TLS Redis. MySQL and MongoDB are not integrated.
+          CWS Managed PostgreSQL (with pgvector &amp; database branching) and CWS Managed TLS Redis. MySQL and MongoDB are not available yet.
         </p>
       </header>
 

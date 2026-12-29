@@ -74,7 +74,7 @@ function resolveLaunchEndpoint(categoryId: string, serviceName: string): {
       endpoint: null,
       moduleHref: '/console/cdn',
       kindLabel: 'CDN / DNS / Edge',
-      defaultSize: 'Bunny.net / Cloudflare',
+      defaultSize: 'CWS Edge CDN & DNS',
       payload: null,
       redirectNote: 'Provide your real origin URL or DNS zone inside the Networking & CDN module.',
     };
@@ -603,13 +603,13 @@ function ConsoleOverviewInner() {
 
       <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {[
-          { href: '/console/compute', label: 'Compute & GPU (E2E)', icon: Cpu },
-          { href: '/console/storage', label: 'Object Storage (R2)', icon: HardDrive },
-          { href: '/console/database', label: 'PostgreSQL & Redis', icon: Database },
-          { href: '/console/cdn', label: 'CDN, SSL & DNS', icon: Globe },
+          { href: '/console/compute', label: 'Compute & GPU Fabric', icon: Cpu },
+          { href: '/console/storage', label: 'S3 Object Storage', icon: HardDrive },
+          { href: '/console/database', label: 'Managed SQL & Redis', icon: Database },
+          { href: '/console/cdn', label: 'Edge CDN, SSL & DNS', icon: Globe },
           { href: '/console/platform', label: 'Functions, Probes & Vault', icon: Workflow },
-          { href: '/console/ai', label: 'AI Inference (OpenRouter)', icon: Sparkles },
-          { href: '/console/messaging', label: 'Transactional Email (Resend)', icon: Mail },
+          { href: '/console/ai', label: 'CWS AI Inference', icon: Sparkles },
+          { href: '/console/messaging', label: 'CWS Transactional Email', icon: Mail },
           { href: '/console/billing', label: 'Billing, Ledger & Invoices', icon: Wallet },
         ].map(({ href, label, icon: Icon }) => (
           <Link
