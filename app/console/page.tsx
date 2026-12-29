@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useConsoleData } from '@/hooks/useConsoleData';
-import { SERVICE_CATEGORIES, TOTAL_SERVICES, serviceSlug } from '@/lib/services';
+import { SERVICE_CATEGORIES, TOTAL_SERVICES, getServiceConsoleHref, serviceSlug } from '@/lib/services';
 import ResourceActionsMenu from '@/components/ResourceActionsMenu';
 import ServiceHealth from '@/components/ServiceHealth';
 
@@ -368,7 +368,7 @@ function ConsoleOverviewInner() {
                     type="button"
                     onClick={() => {
                       setServiceSearch('');
-                      router.push(`/console?service=${serviceSlug(s.name)}&category=${s.categoryId}`);
+                      router.push(getServiceConsoleHref(s.categoryId, s.name));
                     }}
                     className="flex w-full items-center justify-between gap-2 border-b border-white/5 px-3.5 py-2.5 text-left hover:bg-white/5"
                   >

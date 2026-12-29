@@ -15,6 +15,7 @@ import {
 import Script from 'next/script';
 import { jsPDF } from 'jspdf';
 import { useConsoleData } from '@/hooks/useConsoleData';
+import { useSupabaseAuth } from '@/components/SupabaseAuthProvider';
 
 type DepositTab = 'india' | 'global';
 
@@ -40,7 +41,7 @@ interface RazorpayOptions {
   description: string;
   order_id: string;
   theme?: { color?: string };
-  prefill?: { name?: string };
+  prefill?: { name?: string; email?: string };
   notes?: Record<string, string>;
   retry?: { enabled?: boolean; max_count?: number };
   handler(response: RazorpayResponse): void;
@@ -97,6 +98,7 @@ declare global {
 
 export default function BillingPage() {
   const { wallet, resources, transactions, refresh } = useConsoleData(10000);
+  const { user: authUser } = useSupabaseAuth();
 
   const [tab, setTab] = useState<DepositTab>('india');
   const [amount, setAmount] = useState('500');
@@ -155,6 +157,9 @@ export default function BillingPage() {
   }, []);
 
   useEffect(() => {
+    if (typeof window !== 'undefined' && window.Razorpay) {
+      setRazorpayReady(true);
+    }
     void refresh();
     void loadInvoicesAndOrg();
   }, [refresh, loadInvoicesAndOrg]);
@@ -199,7 +204,8 @@ export default function BillingPage() {
         order_id: order.order_id,
         theme: { color: '#06b6d4' },
         prefill: {
-          name: orgProfile?.legal_name || orgProfile?.organization_name || 'CrunchWebServices Customer',
+          name: authUser?.full_name || orgProfile?.legal_name || orgProfile?.organization_name || 'CrunchWebServices Customer',
+          ...(authUser?.email ? { email: authUser.email } : {}),
         },
         notes: {
           brand: 'CrunchWebServices',

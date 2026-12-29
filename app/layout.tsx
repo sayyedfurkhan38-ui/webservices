@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import { ClerkProvider } from '@clerk/nextjs';
 import { ClerkStatusProvider } from '@/components/ClerkGuard';
+import { SupabaseAuthProvider } from '@/components/SupabaseAuthProvider';
 import SiteFooter from '@/components/SiteFooter';
 import SupportChatWidget from '@/components/SupportChatWidget';
 import './globals.css';
@@ -29,9 +30,11 @@ export default function RootLayout({
     <html lang="en" className="dark">
       <body className={inter.className}>
         <ClerkStatusProvider enabled={clerkEnabled}>
-          {children}
-          <SiteFooter />
-          <SupportChatWidget />
+          <SupabaseAuthProvider>
+            {children}
+            <SiteFooter />
+            <SupportChatWidget />
+          </SupabaseAuthProvider>
         </ClerkStatusProvider>
       </body>
     </html>

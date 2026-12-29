@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import SiteHeader from '@/components/SiteHeader';
-import { SERVICE_CATEGORIES, TOTAL_SERVICES, serviceSlug } from '@/lib/services';
+import { SERVICE_CATEGORIES, TOTAL_SERVICES, getServiceConsoleHref } from '@/lib/services';
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   Cpu, Database, HardDrive, Sparkles, Globe, ShieldCheck, BarChart3, Workflow,
@@ -91,7 +91,7 @@ export default function ServicesPage() {
                     </thead>
                     <tbody className="divide-y divide-white/5">
                       {cat.items.map((item) => {
-                        const serviceHref = `/console?service=${serviceSlug(item.name)}&category=${cat.id}`;
+                        const serviceHref = getServiceConsoleHref(cat.id, item.name);
                         const statusStyle = item.readiness === 'PARTIALLY_LIVE'
                           ? 'bg-cyan-400/10 text-cyan-300 border-cyan-400/20'
                           : item.readiness === 'BLOCKED'

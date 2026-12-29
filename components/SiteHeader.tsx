@@ -7,7 +7,7 @@ import {
   Cpu, Ship, Database, HardDrive, Sparkles, Globe, ShieldCheck, BarChart3,
   Workflow, Activity, Cloud, Server, Layers, X, Code, Menu, Settings,
 } from 'lucide-react';
-import { SERVICE_CATEGORIES, TOTAL_SERVICES, serviceSlug } from '@/lib/services';
+import { SERVICE_CATEGORIES, TOTAL_SERVICES, getServiceConsoleHref } from '@/lib/services';
 import AuthCtas from '@/components/AuthCtas';
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -129,7 +129,7 @@ export default function SiteHeader() {
                             {cat.items.slice(0, 6).map((item) => (
                               <li key={item.name}>
                                 <Link
-                                  href={`/console?service=${serviceSlug(item.name)}&category=${cat.id}`}
+                                  href={getServiceConsoleHref(cat.id, item.name)}
                                   onClick={() => setMenuOpen(false)}
                                   className="block rounded-md px-2 py-1.5 text-[12.5px] leading-snug text-slate-400 transition-colors hover:bg-white/5 hover:text-cyan-200"
                                   title={item.desc}

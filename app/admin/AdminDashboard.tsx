@@ -156,7 +156,7 @@ export default function AdminDashboard() {
           )}
         </section>
 
-        <SearchableTable title="Customer profiles" rows={profiles} columns={['id', 'full_name', 'email', 'wallet_balance', 'created_at']} />
+        <SearchableTable title="Customer profiles" rows={profiles} columns={['id', 'full_name', 'email', 'auth_provider', 'wallet_balance', 'last_sign_in_at', 'created_at']} />
         <SearchableTable title="Wallet deposit & usage ledger" rows={transactions} columns={['id', 'created_at', 'user_id', 'type', 'amount', 'balance_after', 'status', 'description']} />
         <SearchableTable title="Cloud resources" rows={resources} columns={['id', 'created_at', 'user_id', 'name', 'kind', 'size', 'region', 'hourly_rate', 'status', 'external_id']} />
         <p className="mt-4 text-right text-[11px] text-slate-600">{data ? `Last refreshed ${new Date(data.updated_at).toLocaleTimeString()}` : 'Loading platform data'}</p>

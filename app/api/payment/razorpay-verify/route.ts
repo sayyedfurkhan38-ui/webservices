@@ -21,13 +21,13 @@ interface RazorpayPayment {
 }
 
 export async function POST(request: Request) {
-  const authGate = await requireInteractiveUser();
+  const authGate = await requireInteractiveUser(request);
   if ('response' in authGate) {
     return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
   }
 
-  const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  const keyId = (process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID || '').trim();
+  const keySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
   if (!keyId || !keySecret) {
     return NextResponse.json({
       error: 'Razorpay payment gateway is not configured in this deployment.',
@@ -110,6 +110,8 @@ export async function POST(request: Request) {
       const captured = await captureRes.json().catch(() => null) as { status?: string } | null;
       confirmedStatus = captured?.status || '';
     } else {
+      const capErr = await captureRes.text().catch(() => '');
+      console.warn('Razorpay capture returned non-OK, rechecking status.', captureRes.status, capErr.slice(0, 200));
       // Check if Razorpay auto-captured it right before our capture request raced
       const recheck = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`, {
         headers: { Authorization: authorization },

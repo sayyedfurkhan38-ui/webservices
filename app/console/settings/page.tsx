@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useUser } from '@clerk/nextjs';
 import { useClerkEnabled } from '@/components/ClerkGuard';
+import { useSupabaseAuth } from '@/components/SupabaseAuthProvider';
 import { Activity, Building2, CheckCircle2, CircleAlert, KeyRound, Loader2, Play, Save, ShieldCheck, Users, Webhook } from 'lucide-react';
 import ApiKeyManager from '@/components/ApiKeyManager';
 import SshKeyManager from '@/components/SshKeyManager';
@@ -65,6 +66,7 @@ function ClerkTeamAccount() {
 
 export default function SettingsPage() {
   const clerkEnabled = useClerkEnabled();
+  const { user: sbUser } = useSupabaseAuth();
   const [tab, setTab] = useState<SettingsTab>('organization');
   const [profile, setProfile] = useState(EMPTY_PROFILE);
   const [events, setEvents] = useState<AuditEvent[]>([]);
@@ -177,16 +179,29 @@ export default function SettingsPage() {
 
         {tab === 'team' && <div className="space-y-5">
           <div><h2 className="text-lg font-semibold text-white">Team Members &amp; IAM Roles</h2><p className="mt-1 text-sm text-slate-400">Organization-level team invites and role assignment require organization IAM provisioning.</p></div>
-          {clerkEnabled ? (
+          {sbUser ? (
+            <div className="flex items-center gap-4 rounded-xl border border-white/10 bg-black/10 p-4">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-cyan-400/10 text-sm font-semibold text-cyan-200">
+                {(sbUser.full_name || sbUser.email || 'U')[0].toUpperCase()}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-white">{sbUser.full_name}</p>
+                <p className="truncate text-xs text-slate-500">{sbUser.email}</p>
+              </div>
+              <span className="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-1 text-xs capitalize text-cyan-200">
+                {sbUser.provider.replace('_oidc', '')}
+              </span>
+            </div>
+          ) : clerkEnabled ? (
             <ClerkTeamAccount />
           ) : (
             <div className="flex items-center gap-4 rounded-xl border border-white/10 bg-black/10 p-4">
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-cyan-400/10 text-sm font-semibold text-cyan-200">CW</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-white">CrunchWebServices Workspace</p>
-                <p className="truncate text-xs text-slate-500">workspace@crunchwebservices.local</p>
+                <p className="truncate text-xs text-slate-500">Not signed in</p>
               </div>
-              <span className="rounded-full border border-white/10 px-2.5 py-1 text-xs text-slate-300">Local session</span>
+              <span className="rounded-full border border-white/10 px-2.5 py-1 text-xs text-slate-300">Guest</span>
             </div>
           )}
           <p className="rounded-lg border border-amber-400/20 bg-amber-400/[0.05] p-4 text-sm text-amber-100/80">Organization membership invites are not enabled for this deployment. No invite or role changes are presented as active until external IAM is configured.</p>

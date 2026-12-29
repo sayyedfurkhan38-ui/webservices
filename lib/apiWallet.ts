@@ -8,6 +8,7 @@ import {
   getResilientSupabaseClient,
   isClerkConfigured,
 } from '@/lib/consoleDb';
+import { getSupabaseSessionUser, isSupabaseAuthConfigured } from '@/lib/supabaseAuth';
 
 export function getServiceRoleClient(): SupabaseClient | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
@@ -22,7 +23,30 @@ export type AuthenticatedClient = {
   userId: string;
   email: string;
   fullName: string;
+  provider?: string;
 };
+
+async function syncUserProfile(
+  supabase: SupabaseClient | null,
+  user: { userId: string; email: string; fullName: string; provider?: string; avatarUrl?: string; lastSignInAt?: string | null }
+) {
+  if (!supabase) return;
+  try {
+    const { error } = await supabase.rpc('sync_auth_profile', {
+      p_user_id: user.userId,
+      p_full_name: user.fullName,
+      p_email: user.email,
+      p_auth_provider: user.provider || 'email',
+      p_avatar_url: user.avatarUrl || '',
+      p_last_sign_in_at: user.lastSignInAt || new Date().toISOString(),
+    });
+    if (error) {
+      await ensureProfileAndWallet(supabase, user.userId, user.email, user.fullName);
+    }
+  } catch {
+    await ensureProfileAndWallet(supabase, user.userId, user.email, user.fullName);
+  }
+}
 
 async function resolveClerkIdentity(userId: string): Promise<{ email: string; fullName: string }> {
   try {
@@ -38,34 +62,52 @@ async function resolveClerkIdentity(userId: string): Promise<{ email: string; fu
   return { email: '', fullName: 'CrunchWebServices Admin' };
 }
 
-export async function requireInteractiveUser(): Promise<AuthFailure | AuthenticatedClient> {
+export async function requireInteractiveUser(req?: Request): Promise<AuthFailure | AuthenticatedClient> {
   const supabase = getServiceRoleClient();
 
-  if (!isClerkConfigured()) {
+  // 1. Primary: Supabase Auth session (Email, Google, GitHub, LinkedIn)
+  const sbUser = await getSupabaseSessionUser(req);
+  if (sbUser) {
+    await syncUserProfile(supabase, sbUser);
+    return {
+      supabase,
+      userId: sbUser.userId,
+      email: sbUser.email,
+      fullName: sbUser.fullName,
+      provider: sbUser.provider,
+    };
+  }
+
+  // 2. Fallback: Clerk session (for smooth transition of legacy Clerk accounts)
+  if (isClerkConfigured()) {
+    try {
+      const { userId } = await auth();
+      if (userId) {
+        const { email, fullName } = await resolveClerkIdentity(userId);
+        await ensureProfileAndWallet(supabase, userId, email, fullName);
+        return { supabase, userId, email, fullName, provider: 'clerk' };
+      }
+    } catch (error) {
+      console.warn('Legacy Clerk session check warning:', error);
+    }
+  }
+
+  if (!isSupabaseAuthConfigured() && !isClerkConfigured()) {
     if (process.env.NODE_ENV === 'production') {
       return { response: { error: 'Authentication service is not configured for this deployment.', status: 503 } };
     }
     const userId = 'cws_workspace';
     await ensureProfileAndWallet(supabase, userId, 'workspace@crunchwebservices.local', 'CrunchWebServices Workspace');
-    return { supabase, userId, email: 'workspace@crunchwebservices.local', fullName: 'CrunchWebServices Workspace' };
+    return { supabase, userId, email: 'workspace@crunchwebservices.local', fullName: 'CrunchWebServices Workspace', provider: 'local' };
   }
 
-  try {
-    const { userId } = await auth();
-    if (!userId) return { response: { error: 'Signed-in console session required.', status: 401 } };
-    const { email, fullName } = await resolveClerkIdentity(userId);
-    await ensureProfileAndWallet(supabase, userId, email, fullName);
-    return { supabase, userId, email, fullName };
-  } catch (error) {
-    console.warn('Console session check warning:', error);
-    return { response: { error: 'Signed-in console session required.', status: 401 } };
-  }
+  return { response: { error: 'Signed-in console session required.', status: 401 } };
 }
 
 export async function requireAuthenticatedUser(req?: Request, requiredScope?: string): Promise<AuthFailure | AuthenticatedClient> {
   const supabase = getServiceRoleClient();
 
-  // Check API key first if explicitly supplied
+  // 1. API Key auth (always checked first if supplied)
   const authorization = req?.headers.get('authorization') || '';
   const token = authorization.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
   if (/^cws_live_[A-Za-z0-9_-]{32,}$/.test(token)) {
@@ -75,28 +117,46 @@ export async function requireAuthenticatedUser(req?: Request, requiredScope?: st
     if (requiredScope && !key.scopes?.includes('*') && !key.scopes?.includes(requiredScope)) {
       return { response: { error: `API key is missing the required ${requiredScope} scope.`, status: 403 } };
     }
-    return { supabase, userId: key.user_id, email: '', fullName: 'API Client' };
+    return { supabase, userId: key.user_id, email: '', fullName: 'API Client', provider: 'api_key' };
   }
 
-  if (!isClerkConfigured()) {
+  // 2. Supabase Auth session (Email, Google, GitHub, LinkedIn)
+  const sbUser = await getSupabaseSessionUser(req);
+  if (sbUser) {
+    await syncUserProfile(supabase, sbUser);
+    return {
+      supabase,
+      userId: sbUser.userId,
+      email: sbUser.email,
+      fullName: sbUser.fullName,
+      provider: sbUser.provider,
+    };
+  }
+
+  // 3. Fallback: Clerk session during transition
+  if (isClerkConfigured()) {
+    try {
+      const { userId } = await auth();
+      if (userId) {
+        const { email, fullName } = await resolveClerkIdentity(userId);
+        await ensureProfileAndWallet(supabase, userId, email, fullName);
+        return { supabase, userId, email, fullName, provider: 'clerk' };
+      }
+    } catch (error) {
+      console.warn('API authentication warning:', error);
+    }
+  }
+
+  if (!isSupabaseAuthConfigured() && !isClerkConfigured()) {
     if (process.env.NODE_ENV === 'production') {
       return { response: { error: 'Authentication service is not configured for this deployment.', status: 503 } };
     }
     const userId = 'cws_workspace';
     await ensureProfileAndWallet(supabase, userId, 'workspace@crunchwebservices.local', 'CrunchWebServices Workspace');
-    return { supabase, userId, email: 'workspace@crunchwebservices.local', fullName: 'CrunchWebServices Workspace' };
+    return { supabase, userId, email: 'workspace@crunchwebservices.local', fullName: 'CrunchWebServices Workspace', provider: 'local' };
   }
 
-  try {
-    const { userId } = await auth();
-    if (!userId) return { response: { error: 'Authentication required', status: 401 } };
-    const { email, fullName } = await resolveClerkIdentity(userId);
-    await ensureProfileAndWallet(supabase, userId, email, fullName);
-    return { supabase, userId, email, fullName };
-  } catch (error) {
-    console.warn('API authentication warning:', error);
-    return { response: { error: 'Authentication required', status: 401 } };
-  }
+  return { response: { error: 'Authentication required', status: 401 } };
 }
 
 export async function requirePositiveWallet(

@@ -1,19 +1,17 @@
 import { NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
-import { auth } from '@clerk/nextjs/server';
+import { requireInteractiveUser } from '@/lib/apiWallet';
 import { checkRateLimit, clientRateLimitKey } from '@/lib/rateLimit';
 
 export const runtime = 'nodejs';
 
 export async function POST(request: Request) {
-  let userId: string | null;
-  try {
-    ({ userId } = await auth());
-  } catch (error) {
-    console.error('Console session verification failed.', error);
-    return NextResponse.json({ error: 'Signed-in console session required.' }, { status: 401 });
+  const authGate = await requireInteractiveUser(request);
+  if ('response' in authGate) {
+    return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
   }
-  if (!userId) return NextResponse.json({ error: 'Signed-in console session required.' }, { status: 401 });
+  const userId = authGate.userId;
+
   const limit = checkRateLimit(clientRateLimitKey(request, 'razorpay:order', userId), 10, 60_000);
   if (!limit.allowed) {
     return NextResponse.json(
@@ -22,8 +20,8 @@ export async function POST(request: Request) {
     );
   }
 
-  const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  const keyId = (process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID || '').trim();
+  const keySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
   if (!keyId || !keySecret) {
     const missing = [
       ...(!keyId ? ['NEXT_PUBLIC_RAZORPAY_KEY_ID or RAZORPAY_KEY_ID'] : []),
@@ -43,7 +41,13 @@ export async function POST(request: Request) {
   }
 
   const amount = Number(body.amount);
-  if (!Number.isFinite(amount) || amount < 10 || amount > 100000 || !Number.isInteger(amount * 100)) {
+  const paise = Math.round(amount * 100);
+  if (
+    !Number.isFinite(amount) ||
+    amount < 10 ||
+    amount > 100000 ||
+    Math.abs(amount * 100 - paise) > 1e-6
+  ) {
     return NextResponse.json({ error: 'Deposit amount must be between ₹10 and ₹100,000.' }, { status: 400 });
   }
 
@@ -54,7 +58,7 @@ export async function POST(request: Request) {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      amount: Math.round(amount * 100),
+      amount: paise,
       currency: 'INR',
       receipt: `cws_${randomUUID().replace(/-/g, '').slice(0, 24)}`,
       notes: {
@@ -88,7 +92,7 @@ export async function POST(request: Request) {
   if (
     typeof order.id !== 'string' ||
     !/^order_[A-Za-z0-9]+$/.test(order.id) ||
-    order.amount !== Math.round(amount * 100) ||
+    order.amount !== paise ||
     order.currency !== 'INR'
   ) {
     console.error('Razorpay returned an invalid order response.');
@@ -100,5 +104,6 @@ export async function POST(request: Request) {
     amount: order.amount,
     currency: order.currency,
     key_id: keyId,
+    mode: keyId.startsWith('rzp_live_') ? 'live' : 'test',
   }, { headers: { 'Cache-Control': 'private, no-store' } });
 }

@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { Show, SignInButton, SignUpButton, UserButton } from '@clerk/nextjs';
 import { ArrowRight, LayoutDashboard } from 'lucide-react';
-import { useClerkEnabled } from '@/components/ClerkGuard';
+import { useSupabaseAuth } from '@/components/SupabaseAuthProvider';
+import { SafeUserButton } from '@/components/ClerkGuard';
 
 type AuthCtasProps = {
   variant: 'header' | 'hero' | 'footer';
@@ -27,41 +27,37 @@ const STYLES = {
   },
 } as const;
 
-function ClerkAuthCtas({ variant }: AuthCtasProps) {
+export default function AuthCtas({ variant }: AuthCtasProps) {
+  const { user, configured } = useSupabaseAuth();
   const styles = STYLES[variant];
 
-  return (
-    <div className={styles.container}>
-      <Show when="signed-in">
+  if (user) {
+    return (
+      <div className={styles.container}>
         <Link href="/console" className={styles.primary}>
           {variant === 'header' && <LayoutDashboard className="h-4 w-4" />}
           Console
           {variant !== 'header' && <ArrowRight className="h-4 w-4" />}
         </Link>
-        <UserButton />
-      </Show>
-      <Show when="signed-out">
-        <>
-          <SignInButton mode="modal">
-            <button type="button" className={styles.secondary}>Login</button>
-          </SignInButton>
-          <SignUpButton mode="modal">
-            <button type="button" className={styles.primary}>
-              Sign Up
-              {variant === 'hero' && <ArrowRight className="h-4 w-4" />}
-            </button>
-          </SignUpButton>
-        </>
-      </Show>
-    </div>
-  );
-}
+        <SafeUserButton />
+      </div>
+    );
+  }
 
-export default function AuthCtas({ variant }: AuthCtasProps) {
-  const clerkEnabled = useClerkEnabled();
-  if (clerkEnabled) return <ClerkAuthCtas variant={variant} />;
+  if (configured) {
+    return (
+      <div className={styles.container}>
+        <Link href="/login" className={styles.secondary}>
+          Login
+        </Link>
+        <Link href="/login?signup=true" className={styles.primary}>
+          Sign Up
+          {variant !== 'header' && <ArrowRight className="h-4 w-4" />}
+        </Link>
+      </div>
+    );
+  }
 
-  const styles = STYLES[variant];
   return (
     <div className={styles.container}>
       <Link href="/services" className={styles.secondary}>

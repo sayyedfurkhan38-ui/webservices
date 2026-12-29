@@ -1,8 +1,7 @@
 import { timingSafeEqual } from 'crypto';
-import { auth, currentUser } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { getServiceRoleClient } from '@/lib/apiWallet';
+import { getServiceRoleClient, requireInteractiveUser } from '@/lib/apiWallet';
 import { normalizeResource } from '@/lib/consoleDb';
 import { executeResourceAction } from '@/lib/controlPlane';
 
@@ -22,6 +21,51 @@ interface MeterResourceRow {
   created_at?: string | null;
 }
 
+async function runUserMetering(
+  supabase: SupabaseClient,
+  userId: string,
+  cycleIso: string
+): Promise<{
+  amount: number;
+  resource_count: number;
+  balance: number;
+  already_processed: boolean;
+  cycles_run?: number;
+  auto_paused?: boolean;
+}> {
+  // Prefer catch-up RPC so daily cron or manual billing checks accurately bill all missed hours.
+  const catchup = await supabase.rpc('run_catchup_metering', {
+    p_user_id: userId,
+    p_max_hours: 72,
+  });
+  if (!catchup.error && catchup.data) {
+    return {
+      amount: Number(catchup.data.amount ?? 0),
+      resource_count: Number(catchup.data.cycles_run ?? 0),
+      balance: Number(catchup.data.balance ?? 0),
+      already_processed: Number(catchup.data.cycles_run ?? 0) === 0,
+      cycles_run: Number(catchup.data.cycles_run ?? 0),
+      auto_paused: Boolean(catchup.data.auto_paused),
+    };
+  }
+
+  // Fallback to single-hour RPC if forward migration 20261229100000 hasn't been applied yet.
+  const { data, error } = await supabase.rpc('run_hourly_metering', {
+    p_user_id: userId,
+    p_cycle_start: cycleIso,
+  });
+  if (error || !data) {
+    throw error || new Error('Metering RPC failed.');
+  }
+  return {
+    amount: Number(data.amount ?? 0),
+    resource_count: Number(data.resource_count ?? 0),
+    balance: Number(data.balance ?? 0),
+    already_processed: Boolean(data.already_processed),
+    auto_paused: Boolean(data.auto_paused ?? Number(data.balance ?? 0) <= 0),
+  };
+}
+
 async function stopResourceViaControlPlane(
   supabase: SupabaseClient,
   userId: string,
@@ -29,15 +73,12 @@ async function stopResourceViaControlPlane(
   cycleIso: string
 ): Promise<boolean> {
   if (!['compute', 'gpu'].includes(resource.kind)) {
-    // Only E2E compute/GPU resources have a provider-side stop API; database/cache cannot be power-stopped here.
     return false;
   }
 
   const externalControlPlane = process.env.CWS_CONTROL_PLANE_URL?.trim().replace(/\/+$/, '');
   const controlToken = process.env.CWS_CONTROL_PLANE_TOKEN?.trim();
 
-  // If an explicit external control-plane URL + token are configured, forward there;
-  // otherwise run the built-in Next.js control plane directly in-process (no separate server required).
   let stopped = false;
   if (externalControlPlane && controlToken && resource.external_id) {
     try {
@@ -119,32 +160,29 @@ export async function GET(request: Request) {
   }
 
   const results = await Promise.all(Array.from(resourcesByUser.entries()).map(async ([userId, resources]) => {
-    const { data, error } = await supabase.rpc('run_hourly_metering', {
-      p_user_id: userId,
-      p_cycle_start: cycleIso,
-    });
-    if (error || !data) {
-      console.error('Scheduled hourly wallet metering failed.', { userId, error });
+    try {
+      const data = await runUserMetering(supabase, userId, cycleIso);
+      const stopFailures: string[] = [];
+      if (data.balance <= 0) {
+        for (const resource of resources) {
+          if (!['compute', 'gpu', 'database'].includes(resource.kind)) continue;
+          const ok = await stopResourceViaControlPlane(supabase, userId, resource, cycleIso);
+          if (!ok) stopFailures.push(resource.id);
+        }
+      }
+      return {
+        user_id: userId,
+        amount: data.amount,
+        resource_count: data.resource_count,
+        balance: data.balance,
+        already_processed: data.already_processed,
+        cycles_run: data.cycles_run,
+        stop_failures: stopFailures,
+      };
+    } catch (error) {
+      console.error('Scheduled wallet metering failed.', { userId, error });
       return { user_id: userId, error: 'Metering cycle failed.', stop_failures: [] };
     }
-
-    const stopFailures: string[] = [];
-    if (Number(data.balance) <= 0) {
-      for (const resource of resources) {
-        if (!['compute', 'gpu', 'database'].includes(resource.kind)) continue;
-        const ok = await stopResourceViaControlPlane(supabase, userId, resource, cycleIso);
-        if (!ok) stopFailures.push(resource.id);
-      }
-    }
-
-    return {
-      user_id: userId,
-      amount: Number(data.amount),
-      resource_count: Number(data.resource_count),
-      balance: Number(data.balance),
-      already_processed: Boolean(data.already_processed),
-      stop_failures: stopFailures,
-    };
   }));
 
   const processedUsers = new Set(results.map((result) => result.user_id));
@@ -189,53 +227,29 @@ export async function GET(request: Request) {
   });
 }
 
-export async function POST() {
-  let userId: string | null;
-  try {
-    ({ userId } = await auth());
-  } catch {
-    return NextResponse.json({ error: 'Signed-in console session required.' }, { status: 401 });
+export async function POST(request: Request) {
+  const authGate = await requireInteractiveUser(request);
+  if ('response' in authGate) {
+    return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
   }
-  if (!userId) return NextResponse.json({ error: 'Signed-in console session required.' }, { status: 401 });
-
-  const supabase = getServiceRoleClient();
-  if (!supabase) return NextResponse.json({ error: 'Wallet persistence is not configured.' }, { status: 503 });
+  const supabase = authGate.supabase;
+  if (!supabase) {
+    return NextResponse.json({ error: 'Wallet persistence is not configured.' }, { status: 503 });
+  }
 
   try {
-    const user = await currentUser();
-    if (!user || user.id !== userId) {
-      return NextResponse.json({ error: 'Signed-in console session required.' }, { status: 401 });
-    }
-    const fullName = user.fullName || [user.firstName, user.lastName].filter(Boolean).join(' ') || 'CrunchWebServices Admin';
-    const email = user.emailAddresses.find((address) => address.id === user.primaryEmailAddressId)?.emailAddress || '';
-    const { error: syncError } = await supabase.rpc('sync_clerk_profile', {
-      p_user_id: userId,
-      p_full_name: fullName,
-      p_email: email,
-    });
-    if (syncError) {
-      console.error('Metering profile sync failed.', syncError);
-      return NextResponse.json({ error: 'Could not synchronize the account wallet.' }, { status: 503 });
-    }
-
     const now = new Date();
     const cycleStart = new Date(Date.UTC(
       now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), now.getUTCHours()
     ));
-    const { data, error } = await supabase.rpc('run_hourly_metering', {
-      p_user_id: userId,
-      p_cycle_start: cycleStart.toISOString(),
-    });
-    if (error || !data) {
-      console.error('Hourly wallet metering failed.', error);
-      return NextResponse.json({ error: 'Could not complete the hourly metering cycle.' }, { status: 503 });
-    }
+    const cycleIso = cycleStart.toISOString();
+    const data = await runUserMetering(supabase, authGate.userId, cycleIso);
 
-    return NextResponse.json({ ...data, cycle_start: cycleStart.toISOString() }, {
+    return NextResponse.json({ ...data, cycle_start: cycleIso }, {
       headers: { 'Cache-Control': 'private, no-store' },
     });
   } catch (error) {
-    console.error('Hourly wallet metering failed.', error);
-    return NextResponse.json({ error: 'Could not complete the hourly metering cycle.' }, { status: 503 });
+    console.error('Wallet metering failed.', error);
+    return NextResponse.json({ error: 'Could not complete the metering cycle.' }, { status: 503 });
   }
 }

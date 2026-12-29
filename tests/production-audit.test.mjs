@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import test from 'node:test';
-import { SERVICE_CATEGORIES, TOTAL_SERVICES } from '../lib/services.ts';
+import { SERVICE_CATEGORIES, TOTAL_SERVICES, getCategoryConsoleHref, getServiceConsoleHref } from '../lib/services.ts';
 import { parseListObjectsV2Xml } from '../lib/r2.ts';
 import { assertEnv, computeBackoffDelayMs, ProviderError, isProviderError } from '../lib/providers/http.ts';
 import { evaluateProviderRegistry } from '../lib/providers/registry.ts';
@@ -137,4 +137,16 @@ test('computeBackoffDelayMs honors Retry-After seconds and caps exponential back
   assert.equal(computeBackoffDelayMs(1, '999'), 10000);
   const exp = computeBackoffDelayMs(2, null, 200);
   assert.ok(exp >= 400 && exp <= 500);
+});
+
+test('all 187 catalog services route to dedicated module pages instead of /console overview', () => {
+  for (const cat of SERVICE_CATEGORIES) {
+    const base = getCategoryConsoleHref(cat.id);
+    assert.ok(base.startsWith('/console/') && base !== '/console', `Expected dedicated console path for ${cat.id}, got ${base}`);
+    for (const item of cat.items) {
+      const href = getServiceConsoleHref(cat.id, item.name);
+      assert.equal(href.startsWith('/console?'), false, `Service ${item.name} must not link to generic /console overview`);
+      assert.ok(href.startsWith('/console/'), `Service ${item.name} must route inside /console/*`);
+    }
+  }
 });

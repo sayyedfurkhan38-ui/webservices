@@ -10,8 +10,9 @@ import {
 } from 'lucide-react';
 import { useUser } from '@clerk/nextjs';
 import { useClerkEnabled } from '@/components/ClerkGuard';
+import { useSupabaseAuth } from '@/components/SupabaseAuthProvider';
 import { useConsoleData } from '@/hooks/useConsoleData';
-import { SERVICE_CATEGORIES, serviceSlug } from '@/lib/services';
+import { SERVICE_CATEGORIES, getServiceConsoleHref } from '@/lib/services';
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   Activity, BarChart3, ClipboardCheck, Code, Cpu, Database, Globe, HardDrive,
@@ -49,6 +50,7 @@ export default function ConsoleModulePage() {
   const category = SERVICE_CATEGORIES.find((item) => item.id === params.category);
   const { wallet, resources, loading } = useConsoleData(10000);
   const clerkEnabled = useClerkEnabled();
+  const { user: sbUser } = useSupabaseAuth();
   const [query, setQuery] = useState('');
   const [selectedService, setSelectedService] = useState<string | null>(null);
 
@@ -94,13 +96,19 @@ export default function ConsoleModulePage() {
       </header>
 
       <section className="mb-7 grid gap-4 md:grid-cols-3">
-        {clerkEnabled ? (
+        {sbUser ? (
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Signed-in profile</p>
+            <p className="mt-2 truncate text-sm font-semibold text-white">{sbUser.full_name}</p>
+            <p className="mt-1 truncate text-xs text-slate-500">{sbUser.email} · {sbUser.provider.replace('_oidc', '')}</p>
+          </div>
+        ) : clerkEnabled ? (
           <ClerkProfileCard />
         ) : (
           <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Workspace profile</p>
             <p className="mt-2 truncate text-sm font-semibold text-white">CrunchWebServices Workspace</p>
-            <p className="mt-1 truncate text-xs text-slate-500">workspace@crunchwebservices.local</p>
+            <p className="mt-1 truncate text-xs text-slate-500">Sign in to view your account details</p>
           </div>
         )}
         <Link href="/console/billing" className="rounded-xl border border-white/10 bg-white/[0.03] p-4 transition-colors hover:border-cyan-400/30">
@@ -124,8 +132,8 @@ export default function ConsoleModulePage() {
             <p className="mt-1 font-semibold text-white">{selected.name}</p>
             <p className="mt-1 text-sm text-slate-400">{selected.desc} · {selected.price}</p>
           </div>
-          <Link href={`/console?service=${serviceSlug(selected.name)}&category=${category.id}`} className="rounded-lg border border-cyan-300/40 px-4 py-2 text-sm font-semibold text-cyan-200 hover:bg-cyan-300/10">
-            Open in launcher
+          <Link href={workspaceLink ? workspaceLink.href : getServiceConsoleHref(category.id, selected.name)} className="rounded-lg border border-cyan-300/40 px-4 py-2 text-sm font-semibold text-cyan-200 hover:bg-cyan-300/10">
+            {workspaceLink ? workspaceLink.label : 'Open service page'}
           </Link>
         </section>
       )}

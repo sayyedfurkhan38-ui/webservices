@@ -5,7 +5,7 @@ import {
 import SiteHeader from '@/components/SiteHeader';
 import Hero from '@/components/Hero';
 import AuthCtas from '@/components/AuthCtas';
-import { SERVICE_CATEGORIES, TOTAL_SERVICES } from '@/lib/services';
+import { SERVICE_CATEGORIES, TOTAL_SERVICES, getCategoryConsoleHref } from '@/lib/services';
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   Cpu, HardDrive, Sparkles, Globe, ShieldCheck, Wallet,
@@ -55,7 +55,7 @@ export default function LandingPage() {
             return (
               <Link
                 key={cat.id}
-                href={`/console?service=${cat.id}`}
+                href={getCategoryConsoleHref(cat.id)}
                 id={cat.id}
                 className="group relative flex flex-col rounded-xl border border-white/10 bg-white/[0.03] p-5 transition-all hover:-translate-y-0.5 hover:border-cyan-400/40 hover:bg-white/[0.05]"
               >

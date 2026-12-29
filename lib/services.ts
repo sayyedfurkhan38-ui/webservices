@@ -328,3 +328,33 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
 ];
 
 export const TOTAL_SERVICES = SERVICE_CATEGORIES.reduce((sum, category) => sum + category.items.length, 0);
+
+const CATEGORY_ROUTE_MAP: Record<string, string> = {
+  compute: '/console/compute',
+  storage: '/console/storage',
+  database: '/console/database',
+  networking: '/console/cdn',
+  'load-balancing': '/console/cdn',
+  'ai-ml': '/console/ai',
+  messaging: '/console/messaging',
+  'serverless-functions': '/console/platform',
+  'api-management': '/console/platform',
+  monitoring: '/console/platform',
+  billing: '/console/billing',
+  security: '/console/settings',
+  'user-management': '/console/settings',
+  governance: '/console/settings',
+  support: '/console/operations',
+  'developer-experience': '/console/connect',
+};
+
+export function getCategoryConsoleHref(categoryId: string): string {
+  return CATEGORY_ROUTE_MAP[categoryId] || `/console/modules/${encodeURIComponent(categoryId)}`;
+}
+
+export function getServiceConsoleHref(categoryId: string, serviceName: string): string {
+  const base = getCategoryConsoleHref(categoryId);
+  const slug = serviceSlug(serviceName);
+  return `${base}?service=${encodeURIComponent(slug)}&category=${encodeURIComponent(categoryId)}`;
+}
+
