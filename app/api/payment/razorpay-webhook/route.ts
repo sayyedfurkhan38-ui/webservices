@@ -154,7 +154,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Razorpay payment failed authorization checks.' }, { status: 400, headers });
   }
 
-  const amountInr = order.amount / 100;
+  const grossInr = order.amount / 100;
+  const gstInr = Math.round((grossInr * 18 / 118) * 100) / 100;
+  const amountInr = Math.round((grossInr - gstInr) * 100) / 100; // wallet credits taxable base only
   const providerPaymentId = `razorpay:${paymentId}`;
 
   const eventId = `${orderId}:${paymentId}:${event.event}`;
@@ -163,10 +165,17 @@ export async function POST(request: Request) {
     eventId,
     eventType: event.event,
     status: 'received',
-    payloadSummary: { order_id: orderId, payment_id: paymentId, amount_inr: amountInr, user_id: targetUserId },
+    payloadSummary: { order_id: orderId, payment_id: paymentId, gross_inr: grossInr, base_inr: amountInr, gst_inr: gstInr, user_id: targetUserId },
   });
 
   try {
+    const { error: taxRecordError } = await supabase.from('wallet_tax_records').upsert({
+      provider: 'razorpay', event_id: eventId, payment_id: paymentId, order_id: orderId,
+      user_id: targetUserId, gross_inr: grossInr, base_inr: amountInr, gst_inr: gstInr,
+      gst_rate: 0.18, status: 'recorded',
+    }, { onConflict: 'provider,event_id' });
+    if (taxRecordError) throw new Error(`GST ledger write failed: ${taxRecordError.message}`);
+
     const result = await creditDepositResilient(supabase, targetUserId, {
       amount: amountInr,
       description: `Razorpay wallet deposit (${paymentId})`,
@@ -184,7 +193,7 @@ export async function POST(request: Request) {
         'deposit_webhook',
         'wallet',
         providerPaymentId,
-        `Razorpay webhook credited ₹${amountInr.toFixed(2)} (${paymentId})`
+        `Razorpay webhook credited base ₹${amountInr.toFixed(2)}; GST ₹${gstInr.toFixed(2)} separately recorded; gross ₹${grossInr.toFixed(2)} (${paymentId})`
       );
     }
 
@@ -192,6 +201,9 @@ export async function POST(request: Request) {
       ok: true,
       payment_id: paymentId,
       amount: amountInr,
+      base_inr: amountInr,
+      gst_inr: gstInr,
+      gross_inr: grossInr,
       balance: result.balance,
       already_credited: Boolean(result.already_credited),
     }, { headers });
