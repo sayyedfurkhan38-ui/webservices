@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "currency": "INR",
   "gst_rate": 0.18,
   "prices_include_gst": false,
