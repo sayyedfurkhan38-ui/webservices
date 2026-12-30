@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import SiteHeader from '@/components/SiteHeader';
-import { SERVICE_CATEGORIES, TOTAL_SERVICES, getServiceConsoleHref } from '@/lib/services';
+import { BASE_PLATFORM_FEATURES, SERVICE_CATEGORIES, TOTAL_SERVICES, getServiceConsoleHref } from '@/lib/services';
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   Cpu, Database, HardDrive, Sparkles, Globe, ShieldCheck, BarChart3, Workflow,
@@ -63,6 +63,15 @@ export default function ServicesPage() {
         <p className="mt-4 text-xs font-medium text-slate-500">
           {query ? `${resultCount} matching services` : `${resultCount} services across ${filtered.length} categories`}
         </p>
+
+        <section className="mt-8 rounded-xl border border-white/10 bg-white/[0.025] p-5">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-white">Base Platform</h2>
+            <span className="rounded-full border border-white/10 px-2.5 py-0.5 text-[11px] text-slate-400">Included · no marginal usage charge</span>
+          </div>
+          <p className="mb-4 text-sm text-slate-400">Account, billing, access, developer and support capabilities are included in the platform layer and are not metered SKUs.</p>
+          <div className="flex flex-wrap gap-2">{BASE_PLATFORM_FEATURES.map((feature) => <span key={feature} className="rounded-md border border-white/10 bg-white/[0.035] px-2.5 py-1.5 text-xs text-slate-300">{feature}</span>)}</div>
+        </section>
 
         <div className="mt-8 space-y-12">
           {filtered.map((cat) => {
