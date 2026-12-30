@@ -37,7 +37,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "storage-object",
@@ -58,7 +62,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "storage-archive",
@@ -79,7 +87,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "storage-shared-file",
@@ -100,7 +112,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "storage-egress",
@@ -121,7 +137,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": true,
-      "pricing_mode": "sandbox"
+      "pricing_mode": "sandbox",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "database-postgres",
@@ -151,7 +171,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "database-mysql",
@@ -181,7 +205,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "database-redis",
@@ -211,7 +239,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "database-vector",
@@ -241,7 +273,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "database-document",
@@ -271,7 +307,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "networking-global-cdn",
@@ -292,7 +332,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "networking-dns",
@@ -313,7 +357,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "networking-ddos",
@@ -334,7 +382,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "networking-wildcard-tls",
@@ -355,7 +407,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "security-secrets-manager",
@@ -376,7 +432,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "security-waf",
@@ -397,7 +457,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "security-kms",
@@ -418,7 +482,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "serverless-functions-crunch",
@@ -439,7 +507,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "serverless-containers",
@@ -460,7 +532,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "serverless-scheduled-functions",
@@ -481,7 +557,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "monitoring-metrics",
@@ -502,7 +582,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "monitoring-log-explorer",
@@ -523,7 +607,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "monitoring-uptime-probes",
@@ -544,7 +632,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "monitoring-tracing",
@@ -565,7 +657,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "monitoring-incident-alerts",
@@ -586,7 +682,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": true,
-      "pricing_mode": "sandbox"
+      "pricing_mode": "sandbox",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "lb-l4",
@@ -607,7 +707,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "lb-l7",
@@ -628,7 +732,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "lb-global",
@@ -649,7 +757,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "lb-health-checks",
@@ -670,7 +782,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "devops-ci-runners",
@@ -691,7 +807,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "devops-kubernetes",
@@ -712,7 +832,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "devops-node-pools",
@@ -733,7 +857,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "devops-pipelines",
@@ -754,7 +882,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "devops-k8s-autopilot",
@@ -775,7 +907,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "ai-llama-33-70b",
@@ -796,7 +932,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": true,
-      "pricing_mode": "sandbox"
+      "pricing_mode": "sandbox",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "ai-deepseek-v3",
@@ -817,7 +957,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": true,
-      "pricing_mode": "sandbox"
+      "pricing_mode": "sandbox",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "ai-qwen-25-72b",
@@ -838,7 +982,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": true,
-      "pricing_mode": "sandbox"
+      "pricing_mode": "sandbox",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "ai-mistral-small",
@@ -859,7 +1007,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": true,
-      "pricing_mode": "sandbox"
+      "pricing_mode": "sandbox",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "ai-embeddings",
@@ -880,7 +1032,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": true,
-      "pricing_mode": "sandbox"
+      "pricing_mode": "sandbox",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "ai-finetuning",
@@ -901,7 +1057,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "ai-model-endpoints",
@@ -923,7 +1083,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "analytics-clickhouse",
@@ -944,7 +1108,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "analytics-event-ingest",
@@ -965,7 +1133,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "analytics-log",
@@ -986,7 +1158,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "analytics-scheduled-reports",
@@ -1007,7 +1183,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "analytics-dashboards",
@@ -1028,7 +1208,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "messaging-kafka",
@@ -1049,7 +1233,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "api-rate-limits",
@@ -1070,7 +1258,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": true,
-      "pricing_mode": "sandbox"
+      "pricing_mode": "sandbox",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "api-authentication",
@@ -1091,7 +1283,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": true,
-      "pricing_mode": "sandbox"
+      "pricing_mode": "sandbox",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "api-analytics",
@@ -1112,7 +1308,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "user-sso",
@@ -1133,7 +1333,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "disaster-recovery-db-backups",
@@ -1154,7 +1358,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "disaster-recovery-cross-region-copy",
@@ -1175,7 +1383,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "marketplace-wordpress",
@@ -1196,7 +1408,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "marketplace-private-git",
@@ -1217,7 +1433,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "marketplace-kubernetes",
@@ -1238,7 +1458,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "marketplace-ai-chat",
@@ -1259,7 +1483,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": true,
-      "pricing_mode": "sandbox"
+      "pricing_mode": "sandbox",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "marketplace-data-warehouse",
@@ -1280,7 +1508,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "compute-crunch-cseries-vm",
@@ -1301,7 +1533,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "compute-crunch-mseries-vm",
@@ -1322,7 +1558,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "compute-nvidia-l4-24gb",
@@ -1343,7 +1583,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "compute-nvidia-h100-80gb-spot",
@@ -1364,7 +1608,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "compute-nvidia-h100-80gb-ondemand",
@@ -1385,7 +1633,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "compute-nvidia-a100-80gb",
@@ -1406,7 +1658,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "compute-nvidia-l40s",
@@ -1427,7 +1683,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "storage-volume-blocks",
@@ -1448,7 +1708,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "storage-backup-snapshots",
@@ -1469,7 +1733,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "networking-private-network",
@@ -1490,7 +1758,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "database-db-backups-pitr",
@@ -1511,7 +1783,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "messaging-event-triggers",
@@ -1532,7 +1808,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "messaging-message-queue",
@@ -1553,7 +1833,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "messaging-webhook-gateway",
@@ -1574,7 +1858,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "messaging-transactional-email",
@@ -1595,7 +1883,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "api-management-api-gateway",
@@ -1616,7 +1908,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "devops-container-registry",
@@ -1637,7 +1933,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     },
     {
       "sku": "governance-audit-logs",
@@ -1658,7 +1958,11 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "enterprise_quote"
+      "pricing_mode": "enterprise_quote",
+      "price_status": "COST_UNKNOWN",
+      "aws_benchmark_price_inr": null,
+      "proposed_price_inr": null,
+      "gross_margin_pct": null
     }
   ],
   "base_platform": [
@@ -2081,6 +2385,13 @@
     "sell_price": "Math.max(catalog_price_inr, wholesale_cost_inr * min_markup_multiplier)",
     "default_min_markup_multiplier": 2,
     "reject_save_below_cost_multiplier": 1.8,
-    "wholesale_cost_source": "actual provider contract/invoice, never a guessed value"
+    "wholesale_cost_source": "actual provider contract/invoice, never a guessed value",
+    "competitive_target": "90% of verified AWS-equivalent public On-Demand price (same region, SKU specs, usage and feature set)",
+    "gross_margin_floor": 0.5,
+    "max_provider_cost_ratio_of_aws_benchmark": 0.45,
+    "calculation": "proposed_sell_price_inr = aws_benchmark_price_inr * 0.90; gross_margin = (proposed_sell_price_inr - verified_wholesale_cost_inr) / proposed_sell_price_inr",
+    "enforcement": "Only publish margin-verified when AWS benchmark and actual provider invoice/contract cost are populated. If cost >45% AWS benchmark, flag MARGIN_FAIL; no direct AWS equivalent => enterprise_quote; unknown cost => COST_UNKNOWN.",
+    "aws_comparison_basis": "AWS Pricing Calculator public On-Demand; record region and workload per SKU; taxes excluded, GST separate.",
+    "note": "Guardrails updated only. Existing 76 metered SKUs have null wholesale_cost_inr and lack verified per-SKU AWS benchmarks; catalog prices are not certified to meet both conditions."
   }
 }
