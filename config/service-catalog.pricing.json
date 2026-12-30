@@ -9,7 +9,13 @@
     "sell_price": "Math.max(catalog_price_inr, wholesale_cost_inr * min_markup_multiplier)",
     "default_min_markup_multiplier": 2,
     "save_reject_threshold": 1.8,
-    "wholesale_cost_source": "Actual provider invoice or contracted rate only; never infer"
+    "wholesale_cost_source": "Actual provider invoice or contracted rate only; never infer",
+    "markup_floor": 2,
+    "markup_cap": 3,
+    "gst_rate": 0.18,
+    "gst_exclusive": true,
+    "exclude_sandbox_from_wallet_billing_burn_rate_runway": true,
+    "loss_risk_policy": "Set sell price to wholesale_cost_inr*markup_floor when verified wholesale cost is available; otherwise mark enterprise_quote/blocked. Never invent wholesale costs."
   },
   "services": [
     {
@@ -27,7 +33,11 @@
       "sell_price_inr": 6.5,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "storage-object",
@@ -44,7 +54,11 @@
       "sell_price_inr": 2.1,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "storage-archive",
@@ -61,7 +75,11 @@
       "sell_price_inr": 2.1,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "storage-shared-file",
@@ -70,7 +88,7 @@
       "name": "Shared File Storage",
       "description": "Shared File Storage — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "GB-month",
       "catalog_price_inr": 2.2,
       "wholesale_cost_inr": null,
@@ -78,7 +96,11 @@
       "sell_price_inr": 2.2,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "storage-egress",
@@ -95,7 +117,11 @@
       "sell_price_inr": 0,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": true,
+      "pricing_mode": "sandbox"
     },
     {
       "sku": "database-postgres",
@@ -121,7 +147,11 @@
       },
       "max_cpu_cu": 0.5,
       "max_memory_gb": 1,
-      "max_storage_gb": 10
+      "max_storage_gb": 10,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "database-mysql",
@@ -130,7 +160,7 @@
       "name": "Crunch MySQL",
       "description": "Crunch MySQL — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "hour",
       "catalog_price_inr": 4.9,
       "wholesale_cost_inr": null,
@@ -147,7 +177,11 @@
       },
       "max_cpu_cu": 0.5,
       "max_memory_gb": 1,
-      "max_storage_gb": 10
+      "max_storage_gb": 10,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "database-redis",
@@ -173,7 +207,11 @@
       },
       "max_cpu_cu": 0.5,
       "max_memory_gb": 1,
-      "max_storage_gb": 10
+      "max_storage_gb": 10,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "database-vector",
@@ -199,7 +237,11 @@
       },
       "max_cpu_cu": 0.5,
       "max_memory_gb": 1,
-      "max_storage_gb": 10
+      "max_storage_gb": 10,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "database-document",
@@ -208,7 +250,7 @@
       "name": "Document Database",
       "description": "Document Database — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "hour",
       "catalog_price_inr": 4.9,
       "wholesale_cost_inr": null,
@@ -225,7 +267,11 @@
       },
       "max_cpu_cu": 0.5,
       "max_memory_gb": 1,
-      "max_storage_gb": 10
+      "max_storage_gb": 10,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "networking-global-cdn",
@@ -242,7 +288,11 @@
       "sell_price_inr": 3.9,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "networking-dns",
@@ -259,7 +309,11 @@
       "sell_price_inr": 150,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "networking-ddos",
@@ -268,7 +322,7 @@
       "name": "DDoS Shield",
       "description": "DDoS Shield — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "hour",
       "catalog_price_inr": 2.5,
       "wholesale_cost_inr": null,
@@ -276,7 +330,11 @@
       "sell_price_inr": 2.5,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "networking-wildcard-tls",
@@ -285,7 +343,7 @@
       "name": "Wildcard TLS",
       "description": "Wildcard TLS — source catalog entry; review provider readiness before activation.",
       "provider": "Bunny.net (per-hostname SSL only)",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "domain-month",
       "catalog_price_inr": 99,
       "wholesale_cost_inr": null,
@@ -293,7 +351,11 @@
       "sell_price_inr": 99,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "security-secrets-manager",
@@ -310,7 +372,11 @@
       "sell_price_inr": 2,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "security-waf",
@@ -319,7 +385,7 @@
       "name": "Web Application Firewall",
       "description": "Web Application Firewall — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "hour",
       "catalog_price_inr": 1,
       "wholesale_cost_inr": null,
@@ -327,7 +393,11 @@
       "sell_price_inr": 1,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "security-kms",
@@ -336,7 +406,7 @@
       "name": "Key Management Service",
       "description": "Key Management Service — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "key-hour",
       "catalog_price_inr": 1.5,
       "wholesale_cost_inr": null,
@@ -344,7 +414,11 @@
       "sell_price_inr": 1.5,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "serverless-functions-crunch",
@@ -353,7 +427,7 @@
       "name": "Crunch Functions",
       "description": "Crunch Functions — source catalog entry; review provider readiness before activation.",
       "provider": "Internal HTTPS proxy",
-      "readiness": "PARTIALLY_LIVE",
+      "readiness": "BLOCKED",
       "pricing_unit": "invocation",
       "catalog_price_inr": 0.00018,
       "wholesale_cost_inr": null,
@@ -361,7 +435,11 @@
       "sell_price_inr": 0.00018,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "serverless-containers",
@@ -370,7 +448,7 @@
       "name": "Serverless Containers",
       "description": "Serverless Containers — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "vCPU-second",
       "catalog_price_inr": 0.00015,
       "wholesale_cost_inr": null,
@@ -378,7 +456,11 @@
       "sell_price_inr": 0.00015,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "serverless-scheduled-functions",
@@ -387,7 +469,7 @@
       "name": "Scheduled Functions",
       "description": "Scheduled Functions — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "invocation",
       "catalog_price_inr": 0.00018,
       "wholesale_cost_inr": null,
@@ -395,7 +477,11 @@
       "sell_price_inr": 0.00018,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "monitoring-metrics",
@@ -404,7 +490,7 @@
       "name": "Metrics & Alerts",
       "description": "Metrics & Alerts — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "hour",
       "catalog_price_inr": 0.8,
       "wholesale_cost_inr": null,
@@ -412,7 +498,11 @@
       "sell_price_inr": 0.8,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "monitoring-log-explorer",
@@ -421,7 +511,7 @@
       "name": "Log Explorer",
       "description": "Log Explorer — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "GB",
       "catalog_price_inr": 0.4,
       "wholesale_cost_inr": null,
@@ -429,7 +519,11 @@
       "sell_price_inr": 0.4,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "monitoring-uptime-probes",
@@ -438,7 +532,7 @@
       "name": "Uptime Probes",
       "description": "Uptime Probes — source catalog entry; review provider readiness before activation.",
       "provider": "Internal HTTP probe",
-      "readiness": "PARTIALLY_LIVE",
+      "readiness": "BLOCKED",
       "pricing_unit": "probe",
       "catalog_price_inr": 0.2,
       "wholesale_cost_inr": null,
@@ -446,7 +540,11 @@
       "sell_price_inr": 0.2,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "monitoring-tracing",
@@ -455,7 +553,7 @@
       "name": "Tracing (OTel)",
       "description": "Tracing (OTel) — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "GB",
       "catalog_price_inr": 0.5,
       "wholesale_cost_inr": null,
@@ -463,7 +561,11 @@
       "sell_price_inr": 0.5,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "monitoring-incident-alerts",
@@ -480,7 +582,11 @@
       "sell_price_inr": 0,
       "gst_rate": 0.18,
       "is_metered": false,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": true,
+      "pricing_mode": "sandbox"
     },
     {
       "sku": "lb-l4",
@@ -489,7 +595,7 @@
       "name": "L4 Load Balancer",
       "description": "L4 Load Balancer — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "hour",
       "catalog_price_inr": 1.2,
       "wholesale_cost_inr": null,
@@ -497,7 +603,11 @@
       "sell_price_inr": 1.2,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "lb-l7",
@@ -506,7 +616,7 @@
       "name": "L7 Load Balancer",
       "description": "L7 Load Balancer — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "hour",
       "catalog_price_inr": 1.5,
       "wholesale_cost_inr": null,
@@ -514,7 +624,11 @@
       "sell_price_inr": 1.5,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "lb-global",
@@ -523,7 +637,7 @@
       "name": "Global Load Balancer",
       "description": "Global Load Balancer — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "hour",
       "catalog_price_inr": 2.5,
       "wholesale_cost_inr": null,
@@ -531,7 +645,11 @@
       "sell_price_inr": 2.5,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "lb-health-checks",
@@ -540,7 +658,7 @@
       "name": "Health Checks",
       "description": "Health Checks — source catalog entry; review provider readiness before activation.",
       "provider": "Internal HTTP probe",
-      "readiness": "PARTIALLY_LIVE",
+      "readiness": "BLOCKED",
       "pricing_unit": "probe-month",
       "catalog_price_inr": 0.1,
       "wholesale_cost_inr": null,
@@ -548,7 +666,11 @@
       "sell_price_inr": 0.1,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "devops-ci-runners",
@@ -557,7 +679,7 @@
       "name": "CI/CD Runners",
       "description": "CI/CD Runners — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "hour",
       "catalog_price_inr": 1.2,
       "wholesale_cost_inr": null,
@@ -565,7 +687,11 @@
       "sell_price_inr": 1.2,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "devops-kubernetes",
@@ -574,7 +700,7 @@
       "name": "Crunch Kubernetes Engine",
       "description": "Crunch Kubernetes Engine — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "hour",
       "catalog_price_inr": 7.5,
       "wholesale_cost_inr": null,
@@ -582,7 +708,11 @@
       "sell_price_inr": 7.5,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "devops-node-pools",
@@ -591,7 +721,7 @@
       "name": "Managed Node Pools",
       "description": "Managed Node Pools — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "hour",
       "catalog_price_inr": 1.2,
       "wholesale_cost_inr": null,
@@ -599,7 +729,11 @@
       "sell_price_inr": 1.2,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "devops-pipelines",
@@ -608,7 +742,7 @@
       "name": "Deployment Pipelines",
       "description": "Deployment Pipelines — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "build",
       "catalog_price_inr": 0.5,
       "wholesale_cost_inr": null,
@@ -616,7 +750,11 @@
       "sell_price_inr": 0.5,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "devops-k8s-autopilot",
@@ -625,7 +763,7 @@
       "name": "K8s Autopilot",
       "description": "K8s Autopilot — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "hour",
       "catalog_price_inr": 2,
       "wholesale_cost_inr": null,
@@ -633,7 +771,11 @@
       "sell_price_inr": 2,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "ai-llama-33-70b",
@@ -650,7 +792,11 @@
       "sell_price_inr": 0,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": true,
+      "pricing_mode": "sandbox"
     },
     {
       "sku": "ai-deepseek-v3",
@@ -667,7 +813,11 @@
       "sell_price_inr": 0,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": true,
+      "pricing_mode": "sandbox"
     },
     {
       "sku": "ai-qwen-25-72b",
@@ -684,7 +834,11 @@
       "sell_price_inr": 0,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": true,
+      "pricing_mode": "sandbox"
     },
     {
       "sku": "ai-mistral-small",
@@ -701,7 +855,11 @@
       "sell_price_inr": 0,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": true,
+      "pricing_mode": "sandbox"
     },
     {
       "sku": "ai-embeddings",
@@ -718,7 +876,11 @@
       "sell_price_inr": 0,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": true,
+      "pricing_mode": "sandbox"
     },
     {
       "sku": "ai-finetuning",
@@ -727,7 +889,7 @@
       "name": "Fine-Tuning Jobs",
       "description": "Fine-Tuning Jobs — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "hour",
       "catalog_price_inr": 235,
       "wholesale_cost_inr": null,
@@ -735,7 +897,11 @@
       "sell_price_inr": 235,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "ai-model-endpoints",
@@ -744,7 +910,7 @@
       "name": "Model Endpoints",
       "description": "Model Endpoints — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "hour",
       "catalog_price_inr": 45,
       "wholesale_cost_inr": null,
@@ -753,7 +919,11 @@
       "gst_rate": 0.18,
       "is_metered": true,
       "is_base_platform": false,
-      "provisioning_policy": "scale_to_zero_or_minimum_dedicated_hourly_rate_inr_45"
+      "provisioning_policy": "scale_to_zero_or_minimum_dedicated_hourly_rate_inr_45",
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "analytics-clickhouse",
@@ -762,7 +932,7 @@
       "name": "Crunch ClickHouse",
       "description": "Crunch ClickHouse — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "hour",
       "catalog_price_inr": 6,
       "wholesale_cost_inr": null,
@@ -770,7 +940,11 @@
       "sell_price_inr": 6,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "analytics-event-ingest",
@@ -779,7 +953,7 @@
       "name": "Event Ingest API",
       "description": "Event Ingest API — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "million-events",
       "catalog_price_inr": 0.2,
       "wholesale_cost_inr": null,
@@ -787,7 +961,11 @@
       "sell_price_inr": 0.2,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "analytics-log",
@@ -796,7 +974,7 @@
       "name": "Log Analytics",
       "description": "Log Analytics — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "GB",
       "catalog_price_inr": 0.4,
       "wholesale_cost_inr": null,
@@ -804,7 +982,11 @@
       "sell_price_inr": 0.4,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "analytics-scheduled-reports",
@@ -813,7 +995,7 @@
       "name": "Scheduled Reports",
       "description": "Scheduled Reports — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "hour",
       "catalog_price_inr": 1.2,
       "wholesale_cost_inr": null,
@@ -821,7 +1003,11 @@
       "sell_price_inr": 1.2,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "analytics-dashboards",
@@ -830,7 +1016,7 @@
       "name": "Business Dashboards",
       "description": "Business Dashboards — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "workspace-month",
       "catalog_price_inr": 99,
       "wholesale_cost_inr": null,
@@ -838,7 +1024,11 @@
       "sell_price_inr": 99,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "messaging-kafka",
@@ -847,7 +1037,7 @@
       "name": "Crunch Kafka",
       "description": "Crunch Kafka — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "hour",
       "catalog_price_inr": 5,
       "wholesale_cost_inr": null,
@@ -855,7 +1045,11 @@
       "sell_price_inr": 5,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "api-rate-limits",
@@ -872,7 +1066,11 @@
       "sell_price_inr": 0,
       "gst_rate": 0.18,
       "is_metered": false,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": true,
+      "pricing_mode": "sandbox"
     },
     {
       "sku": "api-authentication",
@@ -889,7 +1087,11 @@
       "sell_price_inr": 0,
       "gst_rate": 0.18,
       "is_metered": false,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": true,
+      "pricing_mode": "sandbox"
     },
     {
       "sku": "api-analytics",
@@ -898,7 +1100,7 @@
       "name": "API Analytics",
       "description": "API Analytics — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "GB",
       "catalog_price_inr": 0.4,
       "wholesale_cost_inr": null,
@@ -906,7 +1108,11 @@
       "sell_price_inr": 0.4,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "user-sso",
@@ -923,7 +1129,11 @@
       "sell_price_inr": 1500,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "disaster-recovery-db-backups",
@@ -932,7 +1142,7 @@
       "name": "Database Backups",
       "description": "Database Backups — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "GB-month",
       "catalog_price_inr": 2.1,
       "wholesale_cost_inr": null,
@@ -940,7 +1150,11 @@
       "sell_price_inr": 2.1,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "disaster-recovery-cross-region-copy",
@@ -949,7 +1163,7 @@
       "name": "Cross-Region Copy",
       "description": "Cross-Region Copy — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "GB-month",
       "catalog_price_inr": 1.1,
       "wholesale_cost_inr": null,
@@ -957,7 +1171,11 @@
       "sell_price_inr": 1.1,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "marketplace-wordpress",
@@ -966,7 +1184,7 @@
       "name": "WordPress Starter",
       "description": "WordPress Starter — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "hour",
       "catalog_price_inr": 6.5,
       "wholesale_cost_inr": null,
@@ -974,7 +1192,11 @@
       "sell_price_inr": 6.5,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "marketplace-private-git",
@@ -983,7 +1205,7 @@
       "name": "Private Git Service",
       "description": "Private Git Service — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "hour",
       "catalog_price_inr": 6.5,
       "wholesale_cost_inr": null,
@@ -991,7 +1213,11 @@
       "sell_price_inr": 6.5,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "marketplace-kubernetes",
@@ -1000,7 +1226,7 @@
       "name": "Kubernetes Starter",
       "description": "Kubernetes Starter — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "hour",
       "catalog_price_inr": 1.2,
       "wholesale_cost_inr": null,
@@ -1008,7 +1234,11 @@
       "sell_price_inr": 1.2,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "marketplace-ai-chat",
@@ -1025,7 +1255,11 @@
       "sell_price_inr": 0,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": true,
+      "pricing_mode": "sandbox"
     },
     {
       "sku": "marketplace-data-warehouse",
@@ -1034,7 +1268,7 @@
       "name": "Data Warehouse Starter",
       "description": "Data Warehouse Starter — source catalog entry; review provider readiness before activation.",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "hour",
       "catalog_price_inr": 6,
       "wholesale_cost_inr": null,
@@ -1042,7 +1276,11 @@
       "sell_price_inr": 6,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "compute-crunch-cseries-vm",
@@ -1059,7 +1297,11 @@
       "sell_price_inr": 6.5,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "compute-crunch-mseries-vm",
@@ -1076,7 +1318,11 @@
       "sell_price_inr": 7.5,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "compute-nvidia-l4-24gb",
@@ -1093,7 +1339,11 @@
       "sell_price_inr": 89,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "compute-nvidia-h100-80gb-spot",
@@ -1110,7 +1360,11 @@
       "sell_price_inr": 179,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "compute-nvidia-h100-80gb-ondemand",
@@ -1127,7 +1381,11 @@
       "sell_price_inr": 599,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "compute-nvidia-a100-80gb",
@@ -1144,7 +1402,11 @@
       "sell_price_inr": 349,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "compute-nvidia-l40s",
@@ -1161,7 +1423,11 @@
       "sell_price_inr": 179,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "storage-volume-blocks",
@@ -1170,7 +1436,7 @@
       "name": "Volume Blocks",
       "description": "Volume Blocks",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "GB-month",
       "catalog_price_inr": 9.9,
       "wholesale_cost_inr": null,
@@ -1178,7 +1444,11 @@
       "sell_price_inr": 9.9,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "storage-backup-snapshots",
@@ -1187,7 +1457,7 @@
       "name": "Backup Snapshots",
       "description": "Backup Snapshots",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "GB-month",
       "catalog_price_inr": 6,
       "wholesale_cost_inr": null,
@@ -1195,7 +1465,11 @@
       "sell_price_inr": 6,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "networking-private-network",
@@ -1204,7 +1478,7 @@
       "name": "Private Network",
       "description": "Private Network",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "network-hour",
       "catalog_price_inr": 5.5,
       "wholesale_cost_inr": null,
@@ -1212,7 +1486,11 @@
       "sell_price_inr": 5.5,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "database-db-backups-pitr",
@@ -1221,7 +1499,7 @@
       "name": "DB Backups PITR",
       "description": "DB Backups PITR",
       "provider": "Neon (branching only)",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "GB-month",
       "catalog_price_inr": 20,
       "wholesale_cost_inr": null,
@@ -1229,7 +1507,11 @@
       "sell_price_inr": 20,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "messaging-event-triggers",
@@ -1238,7 +1520,7 @@
       "name": "Event Triggers",
       "description": "Event Triggers",
       "provider": "Cloudflare Queues/Workers",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "million-events",
       "catalog_price_inr": 45,
       "wholesale_cost_inr": null,
@@ -1246,7 +1528,11 @@
       "sell_price_inr": 45,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "messaging-message-queue",
@@ -1255,7 +1541,7 @@
       "name": "Message Queue",
       "description": "Message Queue",
       "provider": "Cloudflare Queues",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "million-requests",
       "catalog_price_inr": 45,
       "wholesale_cost_inr": null,
@@ -1263,7 +1549,11 @@
       "sell_price_inr": 45,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "messaging-webhook-gateway",
@@ -1272,7 +1562,7 @@
       "name": "Webhook Gateway",
       "description": "Webhook Gateway",
       "provider": "Cloudflare Workers/Queues",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "million-requests",
       "catalog_price_inr": 45,
       "wholesale_cost_inr": null,
@@ -1280,7 +1570,11 @@
       "sell_price_inr": 45,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "messaging-transactional-email",
@@ -1297,7 +1591,11 @@
       "sell_price_inr": 2.5,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "api-management-api-gateway",
@@ -1306,7 +1604,7 @@
       "name": "API Gateway",
       "description": "API Gateway",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "million-requests",
       "catalog_price_inr": 35,
       "wholesale_cost_inr": null,
@@ -1314,7 +1612,11 @@
       "sell_price_inr": 35,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "devops-container-registry",
@@ -1323,7 +1625,7 @@
       "name": "Container Registry",
       "description": "Container Registry",
       "provider": "Unassigned",
-      "readiness": "NOT_AVAILABLE",
+      "readiness": "BLOCKED",
       "pricing_unit": "GB-month",
       "catalog_price_inr": 2.5,
       "wholesale_cost_inr": null,
@@ -1331,7 +1633,11 @@
       "sell_price_inr": 2.5,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     },
     {
       "sku": "governance-audit-logs",
@@ -1340,7 +1646,7 @@
       "name": "Audit Logs",
       "description": "Audit Logs",
       "provider": "Supabase (internal)",
-      "readiness": "PARTIALLY_LIVE",
+      "readiness": "BLOCKED",
       "pricing_unit": "GB-month",
       "catalog_price_inr": 2,
       "wholesale_cost_inr": null,
@@ -1348,7 +1654,11 @@
       "sell_price_inr": 2,
       "gst_rate": 0.18,
       "is_metered": true,
-      "is_base_platform": false
+      "is_base_platform": false,
+      "markup_floor": 2,
+      "markup_cap": 3,
+      "is_sandbox": false,
+      "pricing_mode": "usage"
     }
   ],
   "base_platform": [
