@@ -40,6 +40,10 @@ export function serviceSlug(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
+export const BASE_PLATFORM_FEATURES = [
+
+] as const;
+
 export const SERVICE_CATEGORIES: ServiceCategory[] = [
   {
     id: 'compute',
