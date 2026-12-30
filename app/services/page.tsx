@@ -70,7 +70,7 @@ export default function ServicesPage() {
             <span className="rounded-full border border-white/10 px-2.5 py-0.5 text-[11px] text-slate-400">Included · no marginal usage charge</span>
           </div>
           <p className="mb-4 text-sm text-slate-400">Account, billing, access, developer and support capabilities are included in the platform layer and are not metered SKUs.</p>
-          <div className="flex flex-wrap gap-2">{BASE_PLATFORM_FEATURES.map((feature) => <span key={feature} className="rounded-md border border-white/10 bg-white/[0.035] px-2.5 py-1.5 text-xs text-slate-300">{feature}</span>)}</div>
+          <div className="flex flex-wrap gap-2">{BASE_PLATFORM_FEATURES.map((feature) => <span key={feature.name} className="rounded-md border border-white/10 bg-white/[0.035] px-2.5 py-1.5 text-xs text-slate-300">{feature.name}</span>)}</div>
         </section>
 
         <div className="mt-8 space-y-12">
