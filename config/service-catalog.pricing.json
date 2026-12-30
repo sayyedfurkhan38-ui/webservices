@@ -37,7 +37,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "storage-object",
@@ -58,7 +58,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "storage-archive",
@@ -79,7 +79,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "storage-shared-file",
@@ -100,7 +100,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "storage-egress",
@@ -151,7 +151,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "database-mysql",
@@ -181,7 +181,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "database-redis",
@@ -211,7 +211,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "database-vector",
@@ -241,7 +241,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "database-document",
@@ -271,7 +271,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "networking-global-cdn",
@@ -292,7 +292,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "networking-dns",
@@ -313,7 +313,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "networking-ddos",
@@ -334,7 +334,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "networking-wildcard-tls",
@@ -355,7 +355,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "security-secrets-manager",
@@ -376,7 +376,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "security-waf",
@@ -397,7 +397,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "security-kms",
@@ -418,7 +418,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "serverless-functions-crunch",
@@ -439,7 +439,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "serverless-containers",
@@ -460,7 +460,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "serverless-scheduled-functions",
@@ -481,7 +481,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "monitoring-metrics",
@@ -502,7 +502,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "monitoring-log-explorer",
@@ -523,7 +523,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "monitoring-uptime-probes",
@@ -544,7 +544,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "monitoring-tracing",
@@ -565,7 +565,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "monitoring-incident-alerts",
@@ -607,7 +607,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "lb-l7",
@@ -628,7 +628,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "lb-global",
@@ -649,7 +649,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "lb-health-checks",
@@ -670,7 +670,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "devops-ci-runners",
@@ -691,7 +691,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "devops-kubernetes",
@@ -712,7 +712,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "devops-node-pools",
@@ -733,7 +733,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "devops-pipelines",
@@ -754,7 +754,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "devops-k8s-autopilot",
@@ -775,7 +775,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "ai-llama-33-70b",
@@ -901,7 +901,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "ai-model-endpoints",
@@ -923,7 +923,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "analytics-clickhouse",
@@ -944,7 +944,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "analytics-event-ingest",
@@ -965,7 +965,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "analytics-log",
@@ -986,7 +986,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "analytics-scheduled-reports",
@@ -1007,7 +1007,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "analytics-dashboards",
@@ -1028,7 +1028,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "messaging-kafka",
@@ -1049,7 +1049,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "api-rate-limits",
@@ -1112,7 +1112,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "user-sso",
@@ -1133,7 +1133,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "disaster-recovery-db-backups",
@@ -1154,7 +1154,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "disaster-recovery-cross-region-copy",
@@ -1175,7 +1175,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "marketplace-wordpress",
@@ -1196,7 +1196,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "marketplace-private-git",
@@ -1217,7 +1217,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "marketplace-kubernetes",
@@ -1238,7 +1238,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "marketplace-ai-chat",
@@ -1280,7 +1280,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "compute-crunch-cseries-vm",
@@ -1301,7 +1301,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "compute-crunch-mseries-vm",
@@ -1322,7 +1322,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "compute-nvidia-l4-24gb",
@@ -1343,7 +1343,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "compute-nvidia-h100-80gb-spot",
@@ -1364,7 +1364,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "compute-nvidia-h100-80gb-ondemand",
@@ -1385,7 +1385,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "compute-nvidia-a100-80gb",
@@ -1406,7 +1406,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "compute-nvidia-l40s",
@@ -1427,7 +1427,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "storage-volume-blocks",
@@ -1448,7 +1448,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "storage-backup-snapshots",
@@ -1469,7 +1469,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "networking-private-network",
@@ -1490,7 +1490,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "database-db-backups-pitr",
@@ -1511,7 +1511,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "messaging-event-triggers",
@@ -1532,7 +1532,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "messaging-message-queue",
@@ -1553,7 +1553,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "messaging-webhook-gateway",
@@ -1574,7 +1574,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "messaging-transactional-email",
@@ -1595,7 +1595,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "api-management-api-gateway",
@@ -1616,7 +1616,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "devops-container-registry",
@@ -1637,7 +1637,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     },
     {
       "sku": "governance-audit-logs",
@@ -1658,7 +1658,7 @@
       "markup_floor": 2,
       "markup_cap": 3,
       "is_sandbox": false,
-      "pricing_mode": "usage"
+      "pricing_mode": "enterprise_quote"
     }
   ],
   "base_platform": [
