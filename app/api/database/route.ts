@@ -6,7 +6,6 @@ import {
   getResourceResilient,
   insertResourceResilient,
   listResourcesResilient,
-  recordUsageResilient,
 } from '@/lib/consoleDb';
 import { createNeonPostgresProject, deleteNeonProject } from '@/lib/providers/neon';
 import { isProviderError } from '@/lib/providers/http';
@@ -104,24 +103,7 @@ export async function POST(req: Request) {
     }, { status: 503 });
   }
 
-  try {
-    await recordUsageResilient(authGate.supabase, authGate.userId, {
-      amount: HOURLY_RATE,
-      description: `Launch Neon database ${name} — first hour`,
-      service: 'database',
-      quantity: 1,
-      unit: 'hour',
-      resource_id: resource.id,
-      idempotency_key: `launch:${resource.id}:hour1`,
-    });
-  } catch (billingError) {
-    console.error('Neon database provisioned but wallet charge failed.', { resourceId: resource.id, billingError });
-    return NextResponse.json({
-      resource,
-      connection_uri: project.connection_uri || '',
-      billing_warning: 'Database provisioned, but first-hour wallet charge could not be confirmed.',
-    }, { status: 201 });
-  }
+  // Provisioning only checks the wallet minimum; actual usage is charged by the hourly meter.
 
   return NextResponse.json({
     resource,
