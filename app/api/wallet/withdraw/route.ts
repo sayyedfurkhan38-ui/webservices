@@ -15,6 +15,7 @@ function encryptAccount(account: string, keyHex: string) {
 export async function POST(request: Request) {
   const auth = await requireInteractiveUser(request);
   if ('response' in auth) return NextResponse.json({ error: auth.response.error }, { status: auth.response.status });
+  if (!auth.supabase) return NextResponse.json({ error: 'Supabase client unavailable for this authenticated session.' }, { status: 503 });
   const keyHex = (process.env.CWS_PAYOUT_ENCRYPTION_KEY || '').trim();
   if (!/^[a-f0-9]{64}$/i.test(keyHex)) {
     return NextResponse.json({ error: 'Payout requests are disabled until CWS_PAYOUT_ENCRYPTION_KEY (32-byte hex) is configured.' }, { status: 503 });
