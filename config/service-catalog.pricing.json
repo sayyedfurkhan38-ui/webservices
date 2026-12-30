@@ -1766,5 +1766,11 @@
       "is_metered": false,
       "is_base_platform": true
     }
-  ]
+  ],
+  "pricing_rules": {
+    "sell_price": "Math.max(catalog_price_inr, wholesale_cost_inr * min_markup_multiplier)",
+    "default_min_markup_multiplier": 2,
+    "reject_save_below_cost_multiplier": 1.8,
+    "wholesale_cost_source": "actual provider contract/invoice, never a guessed value"
+  }
 }
