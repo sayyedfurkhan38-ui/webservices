@@ -23,6 +23,14 @@ const MODELS: Record<string, string> = {
 
 const USD_TO_INR_RATE = 88;
 
+// Temporary conservative provider guardrails; values are USD per 1M tokens.
+// Override per model with CWS_OPENROUTER_MAX_PROMPT_USD_1M / COMPLETION env vars.
+// Keep each cap below the platform's approved price ceiling; leave unset to fail closed.
+const OPENROUTER_MAX_PRICE = {
+  prompt: Number(process.env.CWS_OPENROUTER_MAX_PROMPT_USD_1M || 1),
+  completion: Number(process.env.CWS_OPENROUTER_MAX_COMPLETION_USD_1M || 2),
+};
+
 export async function POST(req: Request) {
   const authGate = await requirePositiveWallet(req, 'ai:invoke');
   if ('response' in authGate) return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
@@ -105,7 +113,7 @@ export async function POST(req: Request) {
         'HTTP-Referer': 'https://crunchwebservices.com',
         'X-OpenRouter-Title': 'CrunchWebServices AI',
       },
-      body: JSON.stringify({ model, messages, max_tokens: 1024, usage: { include: true } }),
+      body: JSON.stringify({ model, messages, max_tokens: 1024, provider: { sort: 'price', max_price: OPENROUTER_MAX_PRICE }, usage: { include: true } }),
       signal: AbortSignal.timeout(30_000),
     });
     json = await providerResponse.json().catch(() => ({})) as OpenRouterResponse;
