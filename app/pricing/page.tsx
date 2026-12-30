@@ -14,12 +14,12 @@ const VM_SIZES = [
 ];
 
 const GPU_SIZES = [
-  { label: 'NVIDIA L4 24GB', rate: 85 },
-  { label: 'NVIDIA H100 80GB Spot', rate: 149 },
-  { label: 'NVIDIA H100 80GB On-Demand', rate: 499 },
+  { label: 'NVIDIA L4 24GB', rate: 89 },
+  { label: 'NVIDIA H100 80GB Spot', rate: 179 },
+  { label: 'NVIDIA H100 80GB On-Demand', rate: 599 },
   { label: 'RTX 4090 24GB', rate: 5.5 },
-  { label: 'L40S 48GB', rate: 12 },
-  { label: 'A100 80GB', rate: 28 },
+  { label: 'L40S 48GB', rate: 179 },
+  { label: 'A100 80GB', rate: 349 },
 ];
 
 export default function PricingPage() {
