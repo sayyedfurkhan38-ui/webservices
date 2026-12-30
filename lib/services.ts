@@ -57,6 +57,32 @@ export const BASE_PLATFORM_FEATURES = [
   "Developer API Keys",
 ] as const;
 
+export const BASE_PLATFORM_FEATURES: ServiceItem[] = [
+  { name: "IAM & Policies", desc: "Fine-grained user and service roles", price: 'Included', provider: "Supabase (internal)", readiness: 'PARTIALLY_LIVE', isVariant: false, note: "Role scope records stored in Supabase/memory; multi-user org RBAC remains partial." },
+  { name: "Multi-Factor Authentication", desc: "Add a second factor to account sign-in", price: 'Included', provider: "Clerk", readiness: 'BLOCKED', isVariant: false, note: "Requires Clerk MFA configuration." },
+  { name: "API Keys", desc: "Manage scoped application credentials", price: 'Included', provider: "Supabase (internal)", readiness: 'PARTIALLY_LIVE', isVariant: false, note: "SHA-256 hashed scoped keys exist; persistence/configuration verification remains." },
+  { name: "Prepaid Wallet", desc: "Add funds and track available balance", price: 'Included', provider: "Supabase + Razorpay", readiness: 'BLOCKED', isVariant: false, note: "Razorpay keys, webhook secret and Supabase service role required." },
+  { name: "Usage Metering", desc: "Review service usage and wallet deductions", price: 'Included', provider: "Supabase RPC", readiness: 'BLOCKED', isVariant: false, note: "Hourly metering exists; production cron and full end-to-end test required." },
+  { name: "Invoices", desc: "Download billing statements and receipts", price: 'Included', provider: "Supabase (internal)", readiness: 'BLOCKED', isVariant: false, note: "GST invoice API exists; live invoice reconciliation test required." },
+  { name: "Budget Alerts", desc: "Notifications for wallet and usage thresholds", price: 'Included', provider: "Supabase (internal)", readiness: 'BLOCKED', isVariant: false, note: "Budget table migration and alert worker verification required." },
+  { name: "Cost Explorer", desc: "Break down spend by service and time period", price: 'Included', provider: "Supabase (internal)", readiness: 'PARTIALLY_LIVE', isVariant: false, note: "Reads usage transactions; metered service catalog linkage remains." },
+  { name: "Teams", desc: "Group members into project teams", price: 'Included', provider: "None", readiness: 'NOT_AVAILABLE', isVariant: false, note: "Invites and multi-user organization RBAC not enabled." },
+  { name: "Organization Roles", desc: "Assign owner, admin and developer access", price: 'Included', provider: "None", readiness: 'NOT_AVAILABLE', isVariant: false, note: "Multi-user organization role enforcement not enabled." },
+  { name: "Project Membership", desc: "Control access to individual projects", price: 'Included', provider: "Supabase (internal)", readiness: 'NOT_AVAILABLE', isVariant: false, note: "Multi-user project membership enforcement not enabled." },
+  { name: "Recovery Plans", desc: "Document and test workload restoration", price: 'Included', provider: "None", readiness: 'NOT_AVAILABLE', isVariant: false, note: "No DR orchestration implemented." },
+  { name: "Support Tickets", desc: "Create and track technical support requests", price: 'Included', provider: "Supabase (internal)", readiness: 'BLOCKED', isVariant: false, note: "Ticket API exists; workflow needs end-to-end verification." },
+  { name: "Knowledge Base", desc: "Browse product guides and troubleshooting docs", price: 'Included', provider: "Internal static", readiness: 'PARTIALLY_LIVE', isVariant: false, note: "Documentation UI exists; content seed needs verification." },
+  { name: "System Status", desc: "Review provider connectivity checks", price: 'Included', provider: "Internal health check", readiness: 'PARTIALLY_LIVE', isVariant: false, note: "Health endpoints exist; provider coverage requires live verification." },
+  { name: "Service Announcements", desc: "See planned maintenance and releases", price: 'Included', provider: "None", readiness: 'NOT_AVAILABLE', isVariant: false, note: "No announcements backend implemented." },
+  { name: "Crunch CLI", desc: "Manage cloud resources from terminal", price: 'Included', provider: "Internal (tools/cws-cli)", readiness: 'PARTIALLY_LIVE', isVariant: false, note: "CLI source exists; deployed authenticated operations need verification." },
+  { name: "TypeScript SDK", desc: "Integrate platform APIs in TypeScript", price: 'Included', provider: "None", readiness: 'NOT_AVAILABLE', isVariant: false, note: "No published TypeScript SDK package." },
+  { name: "Python SDK", desc: "Integrate platform APIs in Python", price: 'Included', provider: "None", readiness: 'NOT_AVAILABLE', isVariant: false, note: "No published Python SDK package." },
+  { name: "Compliance Center", desc: "Track compliance posture and evidence", price: 'Included', provider: "None", readiness: 'NOT_AVAILABLE', isVariant: false, note: "No compliance evidence engine implemented." },
+  { name: "Policy Center", desc: "Review organization-wide configuration policies", price: 'Included', provider: "None", readiness: 'NOT_AVAILABLE', isVariant: false, note: "No policy enforcement engine implemented." },
+  { name: "Access Reviews", desc: "Audit users and assigned privileges", price: 'Included', provider: "None", readiness: 'NOT_AVAILABLE', isVariant: false, note: "No multi-user access review workflow implemented." },
+  { name: "Developer API Keys", desc: "Manage credentials for developer tooling", price: 'Included', provider: "Supabase (internal)", readiness: 'PARTIALLY_LIVE', isVariant: false, note: "Uses the same scoped API key capability; presented as platform feature, not separately metered." },
+];
+
 export const SERVICE_CATEGORIES: ServiceCategory[] = [
   {
     id: 'compute',
@@ -234,8 +260,7 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
     name: 'Billing (Wallet/Usage/Invoices)',
     icon: 'Wallet',
     blurb: 'Prepaid wallet, Razorpay checkout, and hourly metering RPCs.',
-    items: buildItems([
-    ]),
+    items: buildItems([]),
   },
   {
     id: 'user-management',
@@ -262,16 +287,14 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
     name: 'Support (Tickets/Docs/Status)',
     icon: 'LifeBuoy',
     blurb: 'Live provider status checks and contact workflow.',
-    items: buildItems([
-    ]),
+    items: buildItems([]),
   },
   {
     id: 'developer-experience',
     name: 'Developer Experience (SDK/CLI/Keys)',
     icon: 'Code',
     blurb: 'Native CLI, API key management, and SSH public key registry.',
-    items: buildItems([
-    ]),
+    items: buildItems([]),
   },
   {
     id: 'governance',
