@@ -13,6 +13,8 @@ import { isProviderError } from '@/lib/providers/http';
 
 export const dynamic = 'force-dynamic';
 
+// Base database tier is limited to 0.5 CU / 1 GB RAM / 10 GB storage.
+const DATABASE_BASE_CAPS = { cpu_cu: 0.5, memory_gb: 1, storage_gb: 10 } as const;
 const HOURLY_RATE = 4.9;
 const REGIONS = new Set(['aws-ap-southeast-1', 'aws-ap-southeast-2', 'aws-us-east-1', 'aws-us-west-2', 'aws-eu-central-1']);
 
