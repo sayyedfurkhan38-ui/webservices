@@ -32,7 +32,29 @@ export function serviceSlug(value: string) {
 }
 
 export const BASE_PLATFORM_FEATURES = [
-
+  "IAM & Policies",
+  "Multi-Factor Authentication",
+  "API Keys",
+  "Prepaid Wallet",
+  "Usage Metering",
+  "Invoices",
+  "Budget Alerts",
+  "Cost Explorer",
+  "Teams",
+  "Organization Roles",
+  "Project Membership",
+  "Recovery Plans",
+  "Support Tickets",
+  "Knowledge Base",
+  "System Status",
+  "Service Announcements",
+  "Crunch CLI",
+  "TypeScript SDK",
+  "Python SDK",
+  "Compliance Center",
+  "Policy Center",
+  "Access Reviews",
+  "Developer API Keys",
 ] as const;
 
 export const SERVICE_CATEGORIES: ServiceCategory[] = [
