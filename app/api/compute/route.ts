@@ -6,7 +6,6 @@ import {
   getResourceResilient,
   insertResourceResilient,
   listResourcesResilient,
-  recordUsageResilient,
 } from '@/lib/consoleDb';
 import { createE2ENode, deleteE2ENode } from '@/lib/providers/e2e';
 import { isProviderError } from '@/lib/providers/http';
@@ -22,12 +21,12 @@ interface LaunchBody {
 }
 
 const GPU_HOURLY: Record<string, number> = {
-  'NVIDIA H100 80GB On-Demand': 499.0,
-  'NVIDIA H100 80GB Spot': 149.0,
-  'NVIDIA L4 24GB': 85.0,
-  'H100 80GB': 499.0,
-  'A100 80GB': 28.0,
-  'L40S 48GB': 12.0,
+  'NVIDIA H100 80GB On-Demand': 599.0,
+  'NVIDIA H100 80GB Spot': 179.0,
+  'NVIDIA L4 24GB': 89.0,
+  'H100 80GB': 599.0,
+  'A100 80GB': 349.0,
+  'L40S 48GB': 179.0,
   'RTX 4090 24GB': 5.5,
 };
 
@@ -132,23 +131,7 @@ export async function POST(req: Request) {
     }, { status: 503 });
   }
 
-  try {
-    await recordUsageResilient(authGate.supabase, authGate.userId, {
-      amount: hourly,
-      description: `Launch ${name} (${size}) — first hour`,
-      service: type === 'gpu' ? 'gpu' : 'compute',
-      quantity: 1,
-      unit: 'hour',
-      resource_id: resource.id,
-      idempotency_key: `launch:${resource.id}:hour1`,
-    });
-  } catch (billingError) {
-    console.error('Compute launched but first-hour wallet charge failed.', { resourceId: resource.id, billingError });
-    return NextResponse.json({
-      resource,
-      billing_warning: 'Instance provisioned, but first-hour wallet charge could not be confirmed. Do not retry launch.',
-    }, { status: 201 });
-  }
+  // Provisioning only checks the wallet minimum; actual usage is charged by the hourly meter.
 
   return NextResponse.json({ resource, provider_node: node }, { status: 201 });
 }

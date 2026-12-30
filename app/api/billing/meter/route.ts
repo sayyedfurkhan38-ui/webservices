@@ -72,7 +72,7 @@ async function stopResourceViaControlPlane(
   resource: MeterResourceRow,
   cycleIso: string
 ): Promise<boolean> {
-  if (!['compute', 'gpu'].includes(resource.kind)) {
+  if (!['compute', 'gpu', 'database'].includes(resource.kind)) {
     return false;
   }
 
@@ -118,7 +118,7 @@ async function stopResourceViaControlPlane(
 
   const { error: saveError } = await supabase
     .from('resources')
-    .update({ status_detail: `${resource.status_detail || ''} · Wallet auto-stop confirmed at ${cycleIso}`.trim() })
+    .update({ status: 'suspended', status_detail: `${resource.status_detail || ''} · Wallet auto-stop confirmed at ${cycleIso}. WARNING: unsaved disk/data may be lost if provider terminates this resource.`.trim() })
     .eq('id', resource.id)
     .eq('user_id', userId);
   return !saveError;
@@ -178,6 +178,7 @@ export async function GET(request: Request) {
         already_processed: data.already_processed,
         cycles_run: data.cycles_run,
         stop_failures: stopFailures,
+        auto_stop_warning: data.balance <= 0 ? 'Wallet balance is zero or negative. Resources may be suspended/terminated; save persistent data first. Unsaved disk data may be lost.' : undefined,
       };
     } catch (error) {
       console.error('Scheduled wallet metering failed.', { userId, error });

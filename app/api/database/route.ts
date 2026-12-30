@@ -6,13 +6,14 @@ import {
   getResourceResilient,
   insertResourceResilient,
   listResourcesResilient,
-  recordUsageResilient,
 } from '@/lib/consoleDb';
 import { createNeonPostgresProject, deleteNeonProject } from '@/lib/providers/neon';
 import { isProviderError } from '@/lib/providers/http';
 
 export const dynamic = 'force-dynamic';
 
+// Base database tier is limited to 0.5 CU / 1 GB RAM / 10 GB storage.
+const DATABASE_BASE_CAPS = { cpu_cu: 0.5, memory_gb: 1, storage_gb: 10 } as const;
 const HOURLY_RATE = 4.9;
 const REGIONS = new Set(['aws-ap-southeast-1', 'aws-ap-southeast-2', 'aws-us-east-1', 'aws-us-west-2', 'aws-eu-central-1']);
 
@@ -102,24 +103,7 @@ export async function POST(req: Request) {
     }, { status: 503 });
   }
 
-  try {
-    await recordUsageResilient(authGate.supabase, authGate.userId, {
-      amount: HOURLY_RATE,
-      description: `Launch Neon database ${name} — first hour`,
-      service: 'database',
-      quantity: 1,
-      unit: 'hour',
-      resource_id: resource.id,
-      idempotency_key: `launch:${resource.id}:hour1`,
-    });
-  } catch (billingError) {
-    console.error('Neon database provisioned but wallet charge failed.', { resourceId: resource.id, billingError });
-    return NextResponse.json({
-      resource,
-      connection_uri: project.connection_uri || '',
-      billing_warning: 'Database provisioned, but first-hour wallet charge could not be confirmed.',
-    }, { status: 201 });
-  }
+  // Provisioning only checks the wallet minimum; actual usage is charged by the hourly meter.
 
   return NextResponse.json({
     resource,
