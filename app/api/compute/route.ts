@@ -22,12 +22,12 @@ interface LaunchBody {
 }
 
 const GPU_HOURLY: Record<string, number> = {
-  'NVIDIA H100 80GB On-Demand': 499.0,
-  'NVIDIA H100 80GB Spot': 149.0,
-  'NVIDIA L4 24GB': 85.0,
-  'H100 80GB': 499.0,
-  'A100 80GB': 28.0,
-  'L40S 48GB': 12.0,
+  'NVIDIA H100 80GB On-Demand': 599.0,
+  'NVIDIA H100 80GB Spot': 179.0,
+  'NVIDIA L4 24GB': 89.0,
+  'H100 80GB': 599.0,
+  'A100 80GB': 349.0,
+  'L40S 48GB': 179.0,
   'RTX 4090 24GB': 5.5,
 };
 
