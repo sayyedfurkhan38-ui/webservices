@@ -6,7 +6,6 @@ import {
   getResourceResilient,
   insertResourceResilient,
   listResourcesResilient,
-  recordUsageResilient,
 } from '@/lib/consoleDb';
 import { createE2ENode, deleteE2ENode } from '@/lib/providers/e2e';
 import { isProviderError } from '@/lib/providers/http';
@@ -132,23 +131,7 @@ export async function POST(req: Request) {
     }, { status: 503 });
   }
 
-  try {
-    await recordUsageResilient(authGate.supabase, authGate.userId, {
-      amount: hourly,
-      description: `Launch ${name} (${size}) — first hour`,
-      service: type === 'gpu' ? 'gpu' : 'compute',
-      quantity: 1,
-      unit: 'hour',
-      resource_id: resource.id,
-      idempotency_key: `launch:${resource.id}:hour1`,
-    });
-  } catch (billingError) {
-    console.error('Compute launched but first-hour wallet charge failed.', { resourceId: resource.id, billingError });
-    return NextResponse.json({
-      resource,
-      billing_warning: 'Instance provisioned, but first-hour wallet charge could not be confirmed. Do not retry launch.',
-    }, { status: 201 });
-  }
+  // Provisioning only checks the wallet minimum; actual usage is charged by the hourly meter.
 
   return NextResponse.json({ resource, provider_node: node }, { status: 201 });
 }
