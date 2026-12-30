@@ -322,8 +322,7 @@ export function getCategoryConsoleHref(categoryId: string): string {
 }
 
 export function getServiceConsoleHref(categoryId: string, serviceName: string): string {
-  const base = getCategoryConsoleHref(categoryId);
   const slug = serviceSlug(serviceName);
-  return `${base}?service=${encodeURIComponent(slug)}&category=${encodeURIComponent(categoryId)}`;
+  return `/console?service=${encodeURIComponent(slug)}&category=${encodeURIComponent(categoryId)}`;
 }
 
