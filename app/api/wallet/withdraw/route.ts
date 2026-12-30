@@ -1,4 +1,4 @@
-import { createCipheriv, randomBytes, createHash } from 'crypto';
+import { createCipheriv, randomBytes } from 'crypto';
 import { NextResponse } from 'next/server';
 import { requireInteractiveUser } from '@/lib/apiWallet';
 
