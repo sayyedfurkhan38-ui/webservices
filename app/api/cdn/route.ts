@@ -18,6 +18,7 @@ import {
   updatePullZoneConfig,
 } from '@/lib/providers/bunny';
 import { isProviderError } from '@/lib/providers/http';
+import { checkResourceQuotaAndBudget } from '@/lib/quotas';
 
 export const dynamic = 'force-dynamic';
 
@@ -69,6 +70,11 @@ export async function POST(req: Request) {
   }
   if (!origin) {
     return NextResponse.json({ error: 'A valid public origin hostname is required.' }, { status: 400 });
+  }
+
+  const quota = await checkResourceQuotaAndBudget(authGate.supabase, authGate.userId, 'cdn', 0);
+  if (!quota.allowed) {
+    return NextResponse.json({ error: quota.error }, { status: quota.status });
   }
 
   let zone;

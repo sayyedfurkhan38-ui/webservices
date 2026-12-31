@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Database, GitBranch, Loader2, Plus, Trash2 } from 'lucide-react';
+import { Activity, Database, GitBranch, Loader2, Plus, Trash2 } from 'lucide-react';
 import { useConsoleData } from '@/hooks/useConsoleData';
 import ResourceActionsMenu from '@/components/ResourceActionsMenu';
 
@@ -14,6 +14,50 @@ interface BranchSummary {
   current_state: string;
 }
 
+interface DatabaseUsagePayload {
+  kind: 'database';
+  consumption: {
+    compute_cu_hours: number;
+    storage_gb: number;
+    written_data_bytes: number;
+    consumption_period_start?: string;
+    consumption_period_end?: string;
+  };
+  cost: {
+    compute_cost_inr: number;
+    storage_cost_inr: number;
+    subtotal_inr: number;
+    gst_inr: number;
+    total_incl_gst_inr: number;
+  };
+}
+
+interface CacheUsagePayload {
+  kind: 'cache';
+  stats: {
+    total_monthly_requests: number;
+    total_monthly_read_requests: number;
+    total_monthly_write_requests: number;
+    current_storage_bytes: number;
+    current_connections: number;
+  };
+  cost: {
+    estimated_base_exact_inr: number;
+    estimated_base_inr: number;
+    estimated_gst_inr: number;
+    estimated_total_inr: number;
+  };
+}
+
+type ResourceUsagePayload = DatabaseUsagePayload | CacheUsagePayload;
+
+function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB'];
+  const idx = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+  return `${(bytes / 1024 ** idx).toFixed(idx === 0 ? 0 : 2)} ${units[idx]}`;
+}
+
 export default function DatabasePage() {
   const { resources, refresh } = useConsoleData(10000);
   const [kind, setKind] = useState<ManagedKind>('database');
@@ -24,6 +68,7 @@ export default function DatabasePage() {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [branchesByDb, setBranchesByDb] = useState<Record<string, BranchSummary[]>>({});
   const [branchInputs, setBranchInputs] = useState<Record<string, string>>({});
+  const [usageById, setUsageById] = useState<Record<string, ResourceUsagePayload>>({});
   const [busyDbId, setBusyDbId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const managedResources = resources.filter((resource) => resource.kind === 'database' || resource.kind === 'cache');
@@ -78,7 +123,7 @@ export default function DatabasePage() {
     setBusyDbId(resourceId);
     setMessage(null);
     try {
-      const res = await fetch(`/api/database/branches?resource_id=${encodeURIComponent(resourceId)}`, { cache: 'no-store' });
+      const res = await fetch(`/api/database/branches?database_id=${encodeURIComponent(resourceId)}`, { cache: 'no-store' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `Failed to load branches (${res.status}).`);
       setBranchesByDb((prev) => ({ ...prev, [resourceId]: Array.isArray(data.branches) ? data.branches : [] }));
@@ -98,7 +143,7 @@ export default function DatabasePage() {
       const res = await fetch('/api/database/branches', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ resource_id: resourceId, name: branchName }),
+        body: JSON.stringify({ database_id: resourceId, name: branchName }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `Branch creation failed (${res.status}).`);
@@ -116,7 +161,7 @@ export default function DatabasePage() {
     setBusyDbId(resourceId);
     setMessage(null);
     try {
-      const res = await fetch(`/api/database/branches?resource_id=${encodeURIComponent(resourceId)}&branch_id=${encodeURIComponent(branchId)}`, {
+      const res = await fetch(`/api/database/branches?database_id=${encodeURIComponent(resourceId)}&branch_id=${encodeURIComponent(branchId)}`, {
         method: 'DELETE',
       });
       const data = await res.json().catch(() => ({}));
@@ -125,6 +170,60 @@ export default function DatabasePage() {
       await loadBranches(resourceId);
     } catch (cause) {
       setMessage({ ok: false, text: cause instanceof Error ? cause.message : 'Could not delete branch.' });
+    } finally {
+      setBusyDbId(null);
+    }
+  };
+
+  const loadUsage = async (resourceId: string, resourceKind: 'database' | 'cache') => {
+    setBusyDbId(resourceId);
+    setMessage(null);
+    try {
+      const endpoint = resourceKind === 'database' ? '/api/database/usage' : '/api/cache/usage';
+      const res = await fetch(`${endpoint}?resource_id=${encodeURIComponent(resourceId)}`, { cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Failed to load usage (${res.status}).`);
+      if (resourceKind === 'database') {
+        setUsageById((prev) => ({
+          ...prev,
+          [resourceId]: { kind: 'database', consumption: data.consumption, cost: data.cost },
+        }));
+      } else {
+        setUsageById((prev) => ({
+          ...prev,
+          [resourceId]: { kind: 'cache', stats: data.stats, cost: data.cost },
+        }));
+      }
+    } catch (cause) {
+      setMessage({ ok: false, text: cause instanceof Error ? cause.message : 'Could not load usage metrics.' });
+    } finally {
+      setBusyDbId(null);
+    }
+  };
+
+  const meterRedisCommands = async (resourceId: string, resourceName: string) => {
+    setBusyDbId(resourceId);
+    setMessage(null);
+    try {
+      const res = await fetch('/api/cache/usage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ resource_id: resourceId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Command metering failed (${res.status}).`);
+      if (data.metered) {
+        setMessage({
+          ok: true,
+          text: `Metered ${Number(data.delta_commands || 0).toLocaleString('en-IN')} Redis commands for "${resourceName}" — ₹${Number(data.charged_base_inr || 0).toFixed(2)} (+18% GST: ₹${Number(data.total_with_gst_inr || 0).toFixed(2)}).`,
+        });
+      } else {
+        setMessage({ ok: true, text: data.message || `No new billable Redis commands for "${resourceName}".` });
+      }
+      await loadUsage(resourceId, 'cache');
+      await refresh();
+    } catch (cause) {
+      setMessage({ ok: false, text: cause instanceof Error ? cause.message : 'Could not meter Redis commands.' });
     } finally {
       setBusyDbId(null);
     }
@@ -152,7 +251,7 @@ export default function DatabasePage() {
       <header className="mb-8">
         <h1 className="text-2xl font-bold tracking-tight text-white">RDS &amp; Managed Databases</h1>
         <p className="mt-1 text-sm text-slate-500">
-          CWS Managed PostgreSQL (with pgvector &amp; database branching) and CWS Managed TLS Redis. MySQL and MongoDB are not available yet.
+          PostgreSQL ₹12/CU-hr · Storage ₹40/GB-mo · Redis ₹25/100K commands (+18% GST). MySQL and MongoDB are not available yet.
         </p>
       </header>
 
@@ -218,6 +317,24 @@ export default function DatabasePage() {
                       <div className="truncate text-xs text-slate-500">{resource.status_detail}</div>
                     </div>
                     <span className="rounded-full bg-emerald-400/10 px-2.5 py-1 text-[11px] text-emerald-300">{resource.status}</span>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => void loadUsage(resource.id, resource.kind === 'database' ? 'database' : 'cache')}
+                      className="inline-flex items-center gap-1 rounded-md border border-white/10 px-2.5 py-1.5 text-[11px] text-slate-200 hover:border-cyan-400/40 disabled:opacity-50"
+                    >
+                      <Activity className="h-3 w-3" /> Usage
+                    </button>
+                    {resource.kind === 'cache' && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void meterRedisCommands(resource.id, resource.name)}
+                        className="inline-flex items-center gap-1 rounded-md border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-1.5 text-[11px] font-medium text-cyan-200 hover:bg-cyan-400/20 disabled:opacity-50"
+                      >
+                        Meter Commands
+                      </button>
+                    )}
                     {resource.kind === 'database' && (
                       <button
                         type="button"
@@ -248,6 +365,61 @@ export default function DatabasePage() {
                         className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-red-400/10 hover:text-red-400"><Trash2 className="h-4 w-4" /></button>
                     )}
                   </div>
+
+                  {usageById[resource.id] && usageById[resource.id].kind === 'database' && (() => {
+                    const u = usageById[resource.id] as DatabaseUsagePayload;
+                    return (
+                      <div className="mt-3 grid grid-cols-2 gap-2 border-t border-white/10 pt-3 text-xs sm:grid-cols-4">
+                        <div className="rounded-lg bg-black/25 px-3 py-2">
+                          <div className="text-[10px] uppercase tracking-wider text-slate-500">Compute</div>
+                          <div className="mt-0.5 font-mono text-slate-100">{u.consumption.compute_cu_hours.toFixed(4)} CU-hr</div>
+                          <div className="text-[10px] text-slate-400">₹{u.cost.compute_cost_inr.toFixed(2)} @ ₹12/CU-hr</div>
+                        </div>
+                        <div className="rounded-lg bg-black/25 px-3 py-2">
+                          <div className="text-[10px] uppercase tracking-wider text-slate-500">Storage</div>
+                          <div className="mt-0.5 font-mono text-slate-100">{u.consumption.storage_gb.toFixed(4)} GB</div>
+                          <div className="text-[10px] text-slate-400">₹{u.cost.storage_cost_inr.toFixed(2)} @ ₹40/GB-mo</div>
+                        </div>
+                        <div className="rounded-lg bg-black/25 px-3 py-2">
+                          <div className="text-[10px] uppercase tracking-wider text-slate-500">Subtotal</div>
+                          <div className="mt-0.5 font-mono text-slate-100">₹{u.cost.subtotal_inr.toFixed(2)}</div>
+                          <div className="text-[10px] text-slate-400">+18% GST: ₹{u.cost.gst_inr.toFixed(2)}</div>
+                        </div>
+                        <div className="rounded-lg border border-cyan-400/20 bg-cyan-400/[0.06] px-3 py-2">
+                          <div className="text-[10px] uppercase tracking-wider text-cyan-300">Total incl. GST</div>
+                          <div className="mt-0.5 font-mono font-semibold text-white">₹{u.cost.total_incl_gst_inr.toFixed(2)}</div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {usageById[resource.id] && usageById[resource.id].kind === 'cache' && (() => {
+                    const u = usageById[resource.id] as CacheUsagePayload;
+                    return (
+                      <div className="mt-3 grid grid-cols-2 gap-2 border-t border-white/10 pt-3 text-xs sm:grid-cols-4">
+                        <div className="rounded-lg bg-black/25 px-3 py-2">
+                          <div className="text-[10px] uppercase tracking-wider text-slate-500">Monthly commands</div>
+                          <div className="mt-0.5 font-mono text-slate-100">{u.stats.total_monthly_requests.toLocaleString('en-IN')}</div>
+                          <div className="text-[10px] text-slate-400">R {u.stats.total_monthly_read_requests.toLocaleString('en-IN')} · W {u.stats.total_monthly_write_requests.toLocaleString('en-IN')}</div>
+                        </div>
+                        <div className="rounded-lg bg-black/25 px-3 py-2">
+                          <div className="text-[10px] uppercase tracking-wider text-slate-500">Memory &amp; conns</div>
+                          <div className="mt-0.5 font-mono text-slate-100">{formatBytes(u.stats.current_storage_bytes)}</div>
+                          <div className="text-[10px] text-slate-400">{u.stats.current_connections} active connections</div>
+                        </div>
+                        <div className="rounded-lg bg-black/25 px-3 py-2">
+                          <div className="text-[10px] uppercase tracking-wider text-slate-500">Est. base</div>
+                          <div className="mt-0.5 font-mono text-slate-100">₹{u.cost.estimated_base_exact_inr.toFixed(4)}</div>
+                          <div className="text-[10px] text-slate-400">₹25/100K cmds</div>
+                        </div>
+                        <div className="rounded-lg border border-cyan-400/20 bg-cyan-400/[0.06] px-3 py-2">
+                          <div className="text-[10px] uppercase tracking-wider text-cyan-300">Est. incl. GST</div>
+                          <div className="mt-0.5 font-mono font-semibold text-white">₹{u.cost.estimated_total_inr.toFixed(2)}</div>
+                          <div className="text-[10px] text-slate-400">GST: ₹{u.cost.estimated_gst_inr.toFixed(2)}</div>
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   {resource.kind === 'database' && branches && (
                     <div className="mt-3 space-y-2 border-t border-white/10 pt-3">

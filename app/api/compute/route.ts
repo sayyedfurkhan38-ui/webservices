@@ -11,6 +11,7 @@ import {
 import { createE2ENode, deleteE2ENode } from '@/lib/providers/e2e';
 import { isProviderError } from '@/lib/providers/http';
 import { GPU_HOURLY_RATES, VM_HOURLY_RATES } from '@/lib/pricing';
+import { checkResourceQuotaAndBudget } from '@/lib/quotas';
 
 export const dynamic = 'force-dynamic';
 
@@ -76,6 +77,16 @@ export async function POST(req: Request) {
       { error: `Insufficient prepaid balance (needs ₹${hourly.toFixed(2)}/hr). Top up via Razorpay in Billing.` },
       { status: 402 }
     );
+  }
+
+  const quota = await checkResourceQuotaAndBudget(
+    authGate.supabase,
+    authGate.userId,
+    type === 'gpu' ? 'gpu' : 'compute',
+    hourly
+  );
+  if (!quota.allowed) {
+    return NextResponse.json({ error: quota.error }, { status: quota.status });
   }
 
   let node;

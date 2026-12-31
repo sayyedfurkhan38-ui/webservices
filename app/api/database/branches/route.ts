@@ -22,7 +22,8 @@ export async function GET(req: Request) {
   if ('response' in authGate) {
     return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
   }
-  const databaseId = new URL(req.url).searchParams.get('database_id')?.trim();
+  const params = new URL(req.url).searchParams;
+  const databaseId = (params.get('database_id') || params.get('resource_id') || '').trim();
   if (!databaseId) return NextResponse.json({ error: 'database_id is required.' }, { status: 400 });
 
   const resource = await getResourceResilient(authGate.supabase, authGate.userId, databaseId);
@@ -44,7 +45,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
   }
   const body = await req.json().catch(() => ({})) as Record<string, unknown>;
-  const databaseId = typeof body.database_id === 'string' ? body.database_id.trim() : '';
+  const databaseId =
+    typeof body.database_id === 'string' && body.database_id.trim()
+      ? body.database_id.trim()
+      : typeof body.resource_id === 'string'
+        ? body.resource_id.trim()
+        : '';
   const name = typeof body.name === 'string' ? body.name.trim() : '';
   const parentId = typeof body.parent_id === 'string' && body.parent_id.trim() ? body.parent_id.trim() : undefined;
 
@@ -72,7 +78,7 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: authGate.response.error }, { status: authGate.response.status });
   }
   const { searchParams } = new URL(req.url);
-  const databaseId = searchParams.get('database_id')?.trim() || '';
+  const databaseId = (searchParams.get('database_id') || searchParams.get('resource_id') || '').trim();
   const branchId = searchParams.get('branch_id')?.trim() || '';
   if (!databaseId || !branchId) {
     return NextResponse.json({ error: 'database_id and branch_id are required.' }, { status: 400 });

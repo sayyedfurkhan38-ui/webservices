@@ -9,6 +9,7 @@ import {
 } from '@/lib/consoleDb';
 import { createR2Bucket, deleteR2Bucket } from '@/lib/providers/cloudflare';
 import { isProviderError } from '@/lib/providers/http';
+import { checkResourceQuotaAndBudget } from '@/lib/quotas';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,6 +53,11 @@ export async function POST(req: Request) {
   const existing = await listResourcesResilient(authGate.supabase, authGate.userId, { kinds: ['storage'] });
   if (existing.some((b) => b.name.toLowerCase() === name)) {
     return NextResponse.json({ error: `Bucket "${name}" already exists` }, { status: 409 });
+  }
+
+  const quota = await checkResourceQuotaAndBudget(authGate.supabase, authGate.userId, 'storage', 0);
+  if (!quota.allowed) {
+    return NextResponse.json({ error: quota.error }, { status: quota.status });
   }
 
   let created;

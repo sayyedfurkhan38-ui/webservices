@@ -11,6 +11,7 @@ import {
 import { createNeonPostgresProject, deleteNeonProject } from '@/lib/providers/neon';
 import { isProviderError } from '@/lib/providers/http';
 import { DATABASE_HOURLY_RATE } from '@/lib/pricing';
+import { checkResourceQuotaAndBudget } from '@/lib/quotas';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,6 +64,11 @@ export async function POST(req: Request) {
     return NextResponse.json({
       error: `A minimum wallet balance of ₹${HOURLY_RATE.toFixed(2)} is required. Top up via Razorpay in Billing.`,
     }, { status: 402 });
+  }
+
+  const quota = await checkResourceQuotaAndBudget(authGate.supabase, authGate.userId, 'database', HOURLY_RATE);
+  if (!quota.allowed) {
+    return NextResponse.json({ error: quota.error }, { status: quota.status });
   }
 
   let project;

@@ -6,11 +6,11 @@ import {
   getResourceResilient,
   insertResourceResilient,
   listResourcesResilient,
-  recordUsageResilient,
 } from '@/lib/consoleDb';
 import { createUpstashDatabase, deleteUpstashDatabase } from '@/lib/providers/upstash';
 import { isProviderError } from '@/lib/providers/http';
 import { CACHE_HOURLY_RATE } from '@/lib/pricing';
+import { checkResourceQuotaAndBudget } from '@/lib/quotas';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,10 +47,15 @@ export async function POST(req: Request) {
   }
   if (!REGIONS.has(region)) return NextResponse.json({ error: 'Unsupported cache region.' }, { status: 400 });
 
-  if (authGate.wallet.auto_paused || authGate.wallet.balance < HOURLY_RATE) {
+  if (authGate.wallet.auto_paused) {
     return NextResponse.json({
-      error: `A minimum wallet balance of ₹${HOURLY_RATE.toFixed(2)} is required. Top up via Razorpay in Billing.`,
+      error: 'Your wallet is paused. Top up via Razorpay in Billing to provision Redis caches.',
     }, { status: 402 });
+  }
+
+  const quota = await checkResourceQuotaAndBudget(authGate.supabase, authGate.userId, 'cache', 0);
+  if (!quota.allowed) {
+    return NextResponse.json({ error: quota.error }, { status: quota.status });
   }
 
   let db;
@@ -75,37 +80,23 @@ export async function POST(req: Request) {
       size: 'CWS Managed Redis (TLS)',
       hourly_rate: HOURLY_RATE,
       status: 'running',
-      status_detail: `CWS Managed Redis · ${db.endpoint}`,
+      status_detail: `CWS Managed Redis · ${db.endpoint} · ₹25/100K commands`,
       external_id: db.database_id,
     });
   } catch (error) {
     return NextResponse.json({
-      error: error instanceof Error ? error.message : 'Upstash Redis created but database persistence failed.',
+      error: error instanceof Error ? error.message : 'Managed Redis created but database persistence failed.',
       provider_resource_id: db.database_id,
       reconciliation_required: true,
     }, { status: 503 });
   }
 
-  try {
-    await recordUsageResilient(authGate.supabase, authGate.userId, {
-      amount: HOURLY_RATE,
-      description: `Launch CWS Managed Redis ${name} — first hour`,
-      service: 'cache',
-      quantity: 1,
-      unit: 'hour',
-      resource_id: resource.id,
-      idempotency_key: `launch:${resource.id}:hour1`,
-    });
-  } catch (billingError) {
-    console.error('Upstash cache provisioned but wallet charge failed.', { resourceId: resource.id, billingError });
-    return NextResponse.json({
-      resource,
-      connection_uri: db.connection_uri || '',
-      billing_warning: 'Redis cache provisioned, but first-hour wallet charge could not be confirmed.',
-    }, { status: 201 });
-  }
-
-  return NextResponse.json({ resource, connection_uri: db.connection_uri || '' }, { status: 201 });
+  return NextResponse.json({
+    resource,
+    connection_uri: db.connection_uri || '',
+    billing_model: 'per_100k_commands',
+    rate_label: '₹25.00 / 100K commands (+18% GST: ₹29.50)',
+  }, { status: 201 });
 }
 
 export async function DELETE(req: Request) {

@@ -97,3 +97,38 @@ export async function deleteUpstashDatabase(databaseId: string) {
   }
   return { deleted: true };
 }
+
+export interface UpstashDatabaseStats {
+  database_id: string;
+  total_monthly_requests: number;
+  total_monthly_read_requests: number;
+  total_monthly_write_requests: number;
+  current_storage_bytes: number;
+  current_connections: number;
+}
+
+export async function getUpstashDatabaseStats(databaseId: string): Promise<UpstashDatabaseStats> {
+  const auth = requireUpstashAuth();
+  const res = await providerFetch(
+    'Upstash Redis',
+    `${UPSTASH_BASE_URL}/stats/${encodeURIComponent(databaseId)}`,
+    { method: 'GET', headers: { Authorization: auth }, retries: 1 }
+  );
+  const body = await readJsonSafe<Record<string, unknown>>(res);
+  if (!res.ok || !body) {
+    throw new ProviderError(
+      'Upstash Redis',
+      (typeof body?.error === 'string' && body.error) || `Upstash Redis stats lookup failed (HTTP ${res.status}).`,
+      { status: 502, upstreamStatus: res.status }
+    );
+  }
+  return {
+    database_id: databaseId,
+    total_monthly_requests: Number(body.total_monthly_requests ?? body.monthly_requests ?? 0) || 0,
+    total_monthly_read_requests: Number(body.total_monthly_read_requests ?? 0) || 0,
+    total_monthly_write_requests: Number(body.total_monthly_write_requests ?? 0) || 0,
+    current_storage_bytes: Number(body.current_storage ?? body.data_size ?? 0) || 0,
+    current_connections: Number(body.connections ?? 0) || 0,
+  };
+}
+

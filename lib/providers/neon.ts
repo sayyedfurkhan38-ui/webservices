@@ -206,3 +206,45 @@ export async function deleteNeonBranch(projectId: string, branchId: string) {
   }
   return { deleted: true };
 }
+
+export interface NeonProjectConsumption {
+  project_id: string;
+  compute_time_seconds: number;
+  compute_cu_hours: number;
+  storage_bytes: number;
+  storage_gb: number;
+  written_data_bytes: number;
+  consumption_period_start?: string;
+  consumption_period_end?: string;
+}
+
+export async function getNeonProjectConsumption(projectId: string): Promise<NeonProjectConsumption> {
+  const apiKey = requireNeonKey();
+  const res = await providerFetch(
+    'Neon PostgreSQL',
+    `${NEON_BASE_URL}/projects/${encodeURIComponent(projectId)}`,
+    { method: 'GET', headers: { Authorization: `Bearer ${apiKey}` }, retries: 1 }
+  );
+  const body = await readJsonSafe<{ project?: Record<string, unknown>; message?: string }>(res);
+  if (!res.ok || !body?.project) {
+    throw new ProviderError(
+      'Neon PostgreSQL',
+      body?.message || `Neon project usage lookup failed (HTTP ${res.status}).`,
+      { status: 502, upstreamStatus: res.status }
+    );
+  }
+  const p = body.project;
+  const computeSeconds = Number(p.compute_time_seconds ?? p.active_time_seconds ?? 0) || 0;
+  const storageBytes = Number(p.synthetic_storage_size ?? p.data_storage_bytes_hour ?? 0) || 0;
+  return {
+    project_id: projectId,
+    compute_time_seconds: computeSeconds,
+    compute_cu_hours: Number((computeSeconds / 3600).toFixed(4)),
+    storage_bytes: storageBytes,
+    storage_gb: Number((storageBytes / (1024 ** 3)).toFixed(4)),
+    written_data_bytes: Number(p.written_data_bytes ?? 0) || 0,
+    consumption_period_start: typeof p.consumption_period_start === 'string' ? p.consumption_period_start : undefined,
+    consumption_period_end: typeof p.consumption_period_end === 'string' ? p.consumption_period_end : undefined,
+  };
+}
+
