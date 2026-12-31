@@ -109,10 +109,9 @@ BEGIN
     RETURN jsonb_build_object('amount',v_amount,'resource_count',v_count,'outstanding',v_outstanding,'already_processed',true);
   END IF;
 
-  IF v_status <> 'active' OR v_outstanding >= v_limit THEN
-    UPDATE postpaid_metering_cycles SET outstanding_after = v_outstanding WHERE id = v_cycle_id;
-    RETURN jsonb_build_object('amount',0,'resource_count',0,'outstanding',v_outstanding,'account_status',v_status,'credit_limit_reached',true);
-  END IF;
+  -- Keep metering running even after the soft credit limit is reached.
+  -- Account status is marked on_hold below; stopping/pausing live provider resources
+  -- is a separate control-plane action. Never silently allow unmetered usage.
 
   FOR v_resource IN
     SELECT id, name, kind, hourly_rate
