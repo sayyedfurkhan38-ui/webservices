@@ -61,16 +61,25 @@ export async function POST(request: Request) {
   }
 
   const authorization = `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString('base64')}`;
-  const [orderResponse, paymentResponse] = await Promise.all([
+  let orderResponse: Response;
+  let paymentResponse: Response;
+  try {
+    [orderResponse, paymentResponse] = await Promise.all([
     fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(orderId)}`, {
       headers: { Authorization: authorization },
       cache: 'no-store',
+      signal: AbortSignal.timeout(15_000),
     }),
     fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`, {
       headers: { Authorization: authorization },
       cache: 'no-store',
+      signal: AbortSignal.timeout(15_000),
     }),
-  ]);
+    ]);
+  } catch (error) {
+    console.error('Razorpay payment verification API request failed.', error);
+    return NextResponse.json({ error: 'Razorpay verification timed out or is unavailable. If your account was debited, the payment webhook will reconcile it automatically; do not pay again yet.' }, { status: 502 });
+  }
   if (!orderResponse.ok || !paymentResponse.ok) {
     return NextResponse.json({ error: 'Could not verify the payment with Razorpay.' }, { status: 502 });
   }
