@@ -18,7 +18,7 @@ export async function POST(request: Request) {
   const keySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
   if (!keyId || !keySecret) return NextResponse.json({ error: 'Razorpay is not configured.' }, { status: 503 });
 
-  const { data: invoice, error } = await auth.supabase.from('invoices').select('id,invoice_number,total,currency,payment_status')
+  const { data: invoice, error } = await auth.supabase.from('invoices').select('id,invoice_number,total,currency,payment_status,payment_attempts')
     .eq('id', invoiceId).eq('user_id', auth.userId).maybeSingle();
   if (error || !invoice) return NextResponse.json({ error: 'Invoice not found.' }, { status: 404 });
   if (invoice.payment_status === 'paid') return NextResponse.json({ error: 'Invoice is already paid.' }, { status: 409 });
