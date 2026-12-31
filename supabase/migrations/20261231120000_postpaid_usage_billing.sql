@@ -180,8 +180,8 @@ BEGIN
   UPDATE billing_usage_ledger SET status='invoiced', invoice_id=p_invoice_id
     WHERE user_id=p_user_id AND cycle_start >= v_invoice.period_start
       AND cycle_start < v_invoice.period_end AND status='accrued';
-  UPDATE billing_accounts SET outstanding=GREATEST(0,outstanding-v_invoice.total),
-    status=CASE WHEN GREATEST(0,outstanding-v_invoice.total) < credit_limit THEN 'active' ELSE status END,
+  UPDATE billing_accounts SET outstanding=GREATEST(0,outstanding-v_invoice.subtotal),
+    status=CASE WHEN GREATEST(0,outstanding-v_invoice.subtotal) < credit_limit THEN 'active' ELSE status END,
     updated_at=now() WHERE user_id=p_user_id RETURNING outstanding INTO v_outstanding;
   RETURN jsonb_build_object('already_paid',false,'outstanding',COALESCE(v_outstanding,0));
 END;
