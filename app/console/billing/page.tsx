@@ -44,6 +44,7 @@ interface RazorpayOptions {
   prefill?: { name?: string; email?: string };
   notes?: Record<string, string>;
   retry?: { enabled?: boolean; max_count?: number };
+  method?: { upi?: boolean; card?: boolean; netbanking?: boolean; wallet?: boolean };
   handler(response: RazorpayResponse): void;
   modal: { ondismiss(): void };
 }
@@ -210,6 +211,9 @@ export default function BillingPage() {
         notes: {
           brand: 'CrunchWebServices',
         },
+        // Keep UPI, cards, netbanking and wallets inside Razorpay's hosted checkout.
+        // Never construct or display a static merchant UPI QR/VPA on our own.
+        method: { upi: true, card: true, netbanking: true, wallet: true },
         retry: { enabled: true, max_count: 2 },
         handler: async (payment) => {
           try {
@@ -422,7 +426,7 @@ export default function BillingPage() {
           <div>
             <h1 className="text-3xl font-bold">Billing, Ledger &amp; GST Invoices</h1>
             <p className="mt-2 text-slate-400">
-              Manage prepaid balance, Razorpay deposits, ledger reconciliation, and downloadable GST invoices.
+              Secure prepaid deposits through Razorpay Checkout (UPI intent/QR, cards, netbanking and wallets), with server-side payment verification and wallet credit.
             </p>
           </div>
           <button
@@ -507,6 +511,7 @@ export default function BillingPage() {
         <section className="grid gap-6 lg:grid-cols-2">
           <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
             <h2 className="text-xl font-semibold">Add Funds</h2>
+            <p className="mt-2 text-sm text-slate-400">Use the Razorpay checkout below to pay by UPI app or checkout QR. CrunchWebServices does not create a static UPI QR or ask you to pay an unverified UPI ID. Wallet funds are credited only after Razorpay confirms capture.</p>
 
             <div className="mt-5 flex gap-2">
               <button
