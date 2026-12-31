@@ -1,8 +1,8 @@
 {
   "crons": [
     {
-      "path": "/api/billing/meter",
-      "schedule": "0 0 * * *"
+      "path": "/api/billing/invoices/cron",
+      "schedule": "0 2 1 * *"
     }
   ]
-} 
+}
