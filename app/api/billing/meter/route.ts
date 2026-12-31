@@ -143,7 +143,8 @@ export async function GET(request: Request) {
     .from('resources')
     .select('id, user_id, name, kind, region, size, hourly_rate, status, external_id, status_detail, created_at')
     .eq('status', 'running')
-    .gt('hourly_rate', 0);
+    .gt('hourly_rate', 0)
+    .not('external_id', 'is', null);
   if (resourcesError) {
     console.error('Scheduled metering resource lookup failed.', resourcesError);
     return NextResponse.json({ error: 'Could not load running resources.' }, { status: 503 });
@@ -154,6 +155,12 @@ export async function GET(request: Request) {
   const cycleIso = cycleStart.toISOString();
   const resourcesByUser = new Map<string, MeterResourceRow[]>();
   for (const resource of (runningResources || []) as MeterResourceRow[]) {
+    const extId = (resource.external_id || '').trim();
+    const detail = (resource.status_detail || '').toLowerCase();
+    // Never meter placeholder, unprovisioned, or sandbox/test-launch records.
+    if (!extId || extId.startsWith('cws-') || detail.includes('sandbox') || detail.includes('test-launch')) {
+      continue;
+    }
     const userResources = resourcesByUser.get(resource.user_id) || [];
     userResources.push(resource);
     resourcesByUser.set(resource.user_id, userResources);

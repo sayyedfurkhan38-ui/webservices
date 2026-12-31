@@ -10,6 +10,7 @@ import {
 } from '@/lib/consoleDb';
 import { createE2ENode, deleteE2ENode } from '@/lib/providers/e2e';
 import { isProviderError } from '@/lib/providers/http';
+import { GPU_HOURLY_RATES, VM_HOURLY_RATES } from '@/lib/pricing';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,23 +22,8 @@ interface LaunchBody {
   image?: string;
 }
 
-const GPU_HOURLY: Record<string, number> = {
-  'NVIDIA H100 80GB On-Demand': 499.0,
-  'NVIDIA H100 80GB Spot': 149.0,
-  'NVIDIA L4 24GB': 85.0,
-  'H100 80GB': 499.0,
-  'A100 80GB': 28.0,
-  'L40S 48GB': 12.0,
-  'RTX 4090 24GB': 5.5,
-};
-
-const VM_HOURLY: Record<string, number> = {
-  '1 vCPU / 2 GB': 0.6,
-  '2 vCPU / 4 GB': 1.2,
-  '4 vCPU / 8 GB': 6.5,
-  '8 vCPU / 16 GB': 9.6,
-  '16 vCPU / 32 GB': 19.2,
-};
+const GPU_HOURLY = GPU_HOURLY_RATES;
+const VM_HOURLY = VM_HOURLY_RATES;
 
 export async function GET(req: Request) {
   const authGate = await requireAuthenticatedUser(req, 'compute:write');
@@ -102,11 +88,11 @@ export async function POST(req: Request) {
         { status: error.status }
       );
     }
-    return NextResponse.json({ error: 'E2E Networks provisioning failed.' }, { status: 502 });
+    return NextResponse.json({ error: 'CWS Compute Fabric provisioning failed.' }, { status: 502 });
   }
 
   const detail = [
-    `E2E Networks · ${size} · ${region}`,
+    `CWS Compute Fabric · ${size} · ${region}`,
     node.status,
     node.public_ip ? `IP ${node.public_ip}` : null,
   ].filter(Boolean).join(' · ');
@@ -124,9 +110,9 @@ export async function POST(req: Request) {
       external_id: node.id,
     });
   } catch (persistError) {
-    console.error('Compute node provisioned on E2E Networks but Supabase insert failed.', { nodeId: node.id, persistError });
+    console.error('Compute node provisioned but Supabase insert failed.', { nodeId: node.id, persistError });
     return NextResponse.json({
-      error: persistError instanceof Error ? persistError.message : 'Instance provisioned on E2E Networks but could not be saved to Supabase.',
+      error: persistError instanceof Error ? persistError.message : 'Instance provisioned but could not be saved to your account.',
       provider_resource_id: node.id,
       reconciliation_required: true,
     }, { status: 503 });
@@ -167,7 +153,7 @@ export async function DELETE(req: Request) {
   }
 
   if (!resource.external_id || resource.external_id.startsWith('cws-')) {
-    return NextResponse.json({ error: 'Resource does not have a verified E2E Networks provider ID.' }, { status: 409 });
+    return NextResponse.json({ error: 'Resource does not have a verified provider instance ID.' }, { status: 409 });
   }
 
   try {
@@ -179,7 +165,7 @@ export async function DELETE(req: Request) {
         { status: error.status }
       );
     }
-    return NextResponse.json({ error: 'Could not terminate instance on E2E Networks.' }, { status: 502 });
+    return NextResponse.json({ error: 'Could not terminate instance on CWS Compute Fabric.' }, { status: 502 });
   }
 
   await deleteResourceResilient(authGate.supabase, authGate.userId, id);

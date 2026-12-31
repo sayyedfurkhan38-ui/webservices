@@ -10,10 +10,11 @@ import {
 } from '@/lib/consoleDb';
 import { createNeonPostgresProject, deleteNeonProject } from '@/lib/providers/neon';
 import { isProviderError } from '@/lib/providers/http';
+import { DATABASE_HOURLY_RATE } from '@/lib/pricing';
 
 export const dynamic = 'force-dynamic';
 
-const HOURLY_RATE = 4.9;
+const HOURLY_RATE = DATABASE_HOURLY_RATE;
 const REGIONS = new Set(['aws-ap-southeast-1', 'aws-ap-southeast-2', 'aws-us-east-1', 'aws-us-west-2', 'aws-eu-central-1']);
 
 interface DatabaseBody {
@@ -74,13 +75,13 @@ export async function POST(req: Request) {
         { status: error.status }
       );
     }
-    return NextResponse.json({ error: 'Neon PostgreSQL provisioning failed.' }, { status: 502 });
+    return NextResponse.json({ error: 'CWS Managed PostgreSQL provisioning failed.' }, { status: 502 });
   }
 
   const pgVersion = project.pg_version ? `PostgreSQL ${project.pg_version}` : 'PostgreSQL';
   const detail = engine === 'vector'
-    ? `Neon ${pgVersion} · Run CREATE EXTENSION vector; after connecting`
-    : `Neon ${pgVersion} · active`;
+    ? `CWS Managed ${pgVersion} · Run CREATE EXTENSION vector; after connecting`
+    : `CWS Managed ${pgVersion} · active`;
 
   let resource;
   try {
@@ -88,7 +89,7 @@ export async function POST(req: Request) {
       name,
       kind: 'database',
       region,
-      size: engine === 'vector' ? `Neon ${pgVersion} (pgvector-ready)` : `Neon ${pgVersion}`,
+      size: engine === 'vector' ? `CWS ${pgVersion} (pgvector-ready)` : `CWS ${pgVersion}`,
       hourly_rate: HOURLY_RATE,
       status: 'running',
       status_detail: detail,
@@ -105,7 +106,7 @@ export async function POST(req: Request) {
   try {
     await recordUsageResilient(authGate.supabase, authGate.userId, {
       amount: HOURLY_RATE,
-      description: `Launch Neon database ${name} — first hour`,
+      description: `Launch CWS Managed PostgreSQL ${name} — first hour`,
       service: 'database',
       quantity: 1,
       unit: 'hour',

@@ -395,14 +395,16 @@ export default function BillingPage() {
     }
 
     y += 12;
-    doc.line(350, y, 555, y);
+    doc.line(330, y, 555, y);
     y += 18;
-    doc.text(`Subtotal: INR ${Number(invoice.subtotal || 0).toFixed(2)}`, 360, y);
+    doc.text(`Subtotal (excl. GST): INR ${Number(invoice.subtotal || 0).toFixed(2)}`, 335, y);
     y += 16;
-    doc.text(`GST (${Math.round(Number(invoice.tax_rate || 0.18) * 100)}%): INR ${Number(invoice.tax_amount || 0).toFixed(2)}`, 360, y);
-    y += 18;
+    doc.text(`GST (${Math.round(Number(invoice.tax_rate || 0.18) * 100)}%): INR ${Number(invoice.tax_amount || 0).toFixed(2)}`, 335, y);
+    y += 20;
     doc.setFontSize(12);
-    doc.text(`Total: INR ${Number(invoice.total || 0).toFixed(2)}`, 360, y);
+    doc.text(`Grand Total (incl. GST): INR ${Number(invoice.total || 0).toFixed(2)}`, 335, y);
+    doc.setFontSize(8);
+    doc.text('Issued by CrunchWebServices · Computer-generated tax invoice (no signature required).', 40, 800);
 
     doc.save(`${invoice.invoice_number}.pdf`);
   };

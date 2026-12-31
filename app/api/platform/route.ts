@@ -11,6 +11,7 @@ import {
   updateResourceResilient,
 } from '@/lib/consoleDb';
 import { checkHttpEndpoint, decryptSecret, encryptSecret, validatePublicHttpUrl } from '@/lib/platformRuntime';
+import { UPTIME_PROBE_RATE } from '@/lib/pricing';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -135,14 +136,14 @@ export async function POST(req: Request) {
       kind,
       region: 'global',
       size: action === 'probe_create' ? 'HTTP uptime probe' : 'HTTP(S) function endpoint',
-      hourly_rate: action === 'probe_create' ? 0.2 : 0,
+      hourly_rate: 0,
       status: 'running',
       status_detail: JSON.stringify(details),
       external_id: null,
     });
-    if (action === 'probe_create' && authGate.wallet.balance >= 0.2) {
+    if (action === 'probe_create' && authGate.wallet.balance >= UPTIME_PROBE_RATE) {
       await recordUsageResilient(authGate.supabase, authGate.userId, {
-        amount: 0.2,
+        amount: UPTIME_PROBE_RATE,
         description: `HTTP uptime probe · ${name}`,
         service: 'monitoring',
         quantity: 1,
@@ -176,9 +177,9 @@ export async function POST(req: Request) {
       await updateResourceResilient(authGate.supabase, authGate.userId, id, {
         status_detail: JSON.stringify(details),
       });
-      if (authGate.wallet.balance >= 0.2) {
+      if (authGate.wallet.balance >= UPTIME_PROBE_RATE) {
         await recordUsageResilient(authGate.supabase, authGate.userId, {
-          amount: 0.2,
+          amount: UPTIME_PROBE_RATE,
           description: `HTTP uptime probe · ${resource.name}`,
           service: 'monitoring',
           quantity: 1,

@@ -10,10 +10,11 @@ import {
 } from '@/lib/consoleDb';
 import { createUpstashDatabase, deleteUpstashDatabase } from '@/lib/providers/upstash';
 import { isProviderError } from '@/lib/providers/http';
+import { CACHE_HOURLY_RATE } from '@/lib/pricing';
 
 export const dynamic = 'force-dynamic';
 
-const HOURLY_RATE = 4.9;
+const HOURLY_RATE = CACHE_HOURLY_RATE;
 const REGIONS = new Set(['us-east-1', 'us-west-1', 'eu-west-1', 'eu-central-1', 'ap-southeast-1', 'ap-southeast-2']);
 
 interface CacheBody {
@@ -62,7 +63,7 @@ export async function POST(req: Request) {
         { status: error.status }
       );
     }
-    return NextResponse.json({ error: 'Upstash Redis provisioning failed.' }, { status: 502 });
+    return NextResponse.json({ error: 'CWS Managed Redis provisioning failed.' }, { status: 502 });
   }
 
   let resource;
@@ -71,10 +72,10 @@ export async function POST(req: Request) {
       name,
       kind: 'cache',
       region,
-      size: 'Upstash Redis (TLS)',
+      size: 'CWS Managed Redis (TLS)',
       hourly_rate: HOURLY_RATE,
       status: 'running',
-      status_detail: `Upstash Redis · ${db.endpoint}`,
+      status_detail: `CWS Managed Redis · ${db.endpoint}`,
       external_id: db.database_id,
     });
   } catch (error) {
@@ -88,7 +89,7 @@ export async function POST(req: Request) {
   try {
     await recordUsageResilient(authGate.supabase, authGate.userId, {
       amount: HOURLY_RATE,
-      description: `Launch Upstash Redis ${name} — first hour`,
+      description: `Launch CWS Managed Redis ${name} — first hour`,
       service: 'cache',
       quantity: 1,
       unit: 'hour',

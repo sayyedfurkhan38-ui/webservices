@@ -4,20 +4,12 @@ import { useState } from 'react';
 import { Cpu, Loader2, Plus, Zap } from 'lucide-react';
 import { useConsoleData } from '@/hooks/useConsoleData';
 import ResourceActionsMenu from '@/components/ResourceActionsMenu';
+import { GPU_HOURLY_RATES, VM_HOURLY_RATES } from '@/lib/pricing';
 
 const VM_SIZES = ['4 vCPU / 8 GB', '1 vCPU / 2 GB', '2 vCPU / 4 GB', '8 vCPU / 16 GB', '16 vCPU / 32 GB'];
-const VM_RATES: Record<string, number> = {
-  '1 vCPU / 2 GB': 0.6, '2 vCPU / 4 GB': 1.2, '4 vCPU / 8 GB': 6.5, '8 vCPU / 16 GB': 9.6, '16 vCPU / 32 GB': 19.2,
-};
+const VM_RATES = VM_HOURLY_RATES;
 const GPU_SIZES = ['NVIDIA L4 24GB', 'NVIDIA H100 80GB Spot', 'NVIDIA H100 80GB On-Demand', 'A100 80GB', 'L40S 48GB', 'RTX 4090 24GB'];
-const GPU_RATES: Record<string, number> = {
-  'NVIDIA L4 24GB': 85.0,
-  'NVIDIA H100 80GB Spot': 149.0,
-  'NVIDIA H100 80GB On-Demand': 499.0,
-  'A100 80GB': 28.0,
-  'L40S 48GB': 12.0,
-  'RTX 4090 24GB': 5.5,
-};
+const GPU_RATES = GPU_HOURLY_RATES;
 const REGIONS = ['ap-south-1 (Mumbai)', 'ap-south-2 (Hyderabad)', 'ap-southeast-1 (Singapore)', 'us-east-1 (Virginia)'];
 
 export default function ComputePage() {
@@ -76,7 +68,7 @@ export default function ComputePage() {
       <header className="mb-8">
         <h1 className="text-2xl font-bold tracking-tight text-white">EC2 &amp; GPU Compute</h1>
         <p className="mt-1 text-sm text-slate-500">
-          CWS Compute &amp; GPU Fabric · Virtual machines from ₹0.60/hr · L4 GPU ₹85/hr · H100 Spot ₹149/hr
+          CWS Compute &amp; GPU Fabric · VMs from ₹10.37/hr · L4 GPU ₹111.36/hr · H100 Spot ₹303.45/hr (+18% GST on invoice)
         </p>
       </header>
 

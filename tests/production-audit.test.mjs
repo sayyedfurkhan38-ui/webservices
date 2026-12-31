@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import test from 'node:test';
 import { SERVICE_CATEGORIES, TOTAL_SERVICES, getCategoryConsoleHref, getServiceConsoleHref } from '../lib/services.ts';
+import { calculateGst, DATABASE_HOURLY_RATE, CACHE_HOURLY_RATE, VM_HOURLY_RATES, GPU_HOURLY_RATES } from '../lib/pricing.ts';
 import { parseListObjectsV2Xml } from '../lib/r2.ts';
 import { assertEnv, computeBackoffDelayMs, ProviderError, isProviderError } from '../lib/providers/http.ts';
 import { evaluateProviderRegistry } from '../lib/providers/registry.ts';
@@ -149,4 +150,19 @@ test('all 187 catalog services route to dedicated module pages instead of /conso
       assert.ok(href.startsWith('/console/'), `Service ${item.name} must route inside /console/*`);
     }
   }
+});
+
+test('pricing catalog hides profit margins, white-labels provider names, and computes 18% GST accurately', () => {
+  const forbiddenVendor = /\b(E2E Networks|Cloudflare R2|Bunny\.net|Upstash|OpenRouter|Resend|Neon)\b/i;
+  for (const cat of SERVICE_CATEGORIES) {
+    for (const item of cat.items) {
+      assert.equal(/\bNet\s+\d+(\.\d+)?%/i.test(item.price), false, `Margin leaked in price for ${item.name}: ${item.price}`);
+      assert.equal(/\bNet\s+\d+(\.\d+)?%/i.test(item.desc), false, `Margin leaked in desc for ${item.name}`);
+      assert.equal(forbiddenVendor.test(item.provider), false, `Raw vendor leaked in provider label for ${item.name}: ${item.provider}`);
+    }
+  }
+  assert.equal(calculateGst(VM_HOURLY_RATES['4 vCPU / 8 GB']).total, 14.54);
+  assert.equal(calculateGst(GPU_HOURLY_RATES['NVIDIA L4 24GB']).total, 131.4);
+  assert.equal(calculateGst(DATABASE_HOURLY_RATE).total, 12.53);
+  assert.equal(calculateGst(CACHE_HOURLY_RATE).total, 6.51);
 });
