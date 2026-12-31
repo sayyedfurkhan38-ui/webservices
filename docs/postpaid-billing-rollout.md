@@ -16,7 +16,7 @@ This branch introduces a postpaid billing foundation. It is not safe to treat it
 3. Configure Vercel environment variables: `CRON_SECRET`, `RAZORPAY_KEY_ID` (or `NEXT_PUBLIC_RAZORPAY_KEY_ID`), `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET`. Keep secrets server-side; never commit them.
 4. In Razorpay Dashboard, add webhook URL `https://YOUR_DOMAIN/api/billing/invoices/webhook`, subscribe to `payment.captured` and `order.paid`, and set the same webhook secret in Vercel.
 5. Confirm Razorpay account activation, KYC, INR payment methods, and automatic capture settings. Test using Razorpay test mode first.
-6. Confirm Vercel Cron is supported by the selected plan. The configuration calls hourly metering and monthly invoicing. If hourly Cron is unavailable on the plan, use a trusted external scheduler to call `/api/billing/meter` hourly with `Authorization: Bearer $CRON_SECRET`.
+6. Vercel Hobby allows only daily Cron runs, so hourly metering must use a trusted external scheduler (or upgrade Vercel to a plan that supports hourly Cron). Call `/api/billing/meter` hourly with `Authorization: Bearer $CRON_SECRET`. The monthly invoice route remains on Vercel Cron.
 7. Run a controlled test with a provider-backed resource whose external ID is real. Verify one hourly ledger row, no wallet debit, invoice generation, Razorpay test payment, and one idempotent settlement.
 
 ## Important limitations / launch gates
