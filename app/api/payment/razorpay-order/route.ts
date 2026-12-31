@@ -51,7 +51,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Deposit amount must be between ₹10 and ₹100,000.' }, { status: 400 });
   }
 
-  const response = await fetch('https://api.razorpay.com/v1/orders', {
+  let response: Response;
+  try {
+    response = await fetch('https://api.razorpay.com/v1/orders', {
     method: 'POST',
     headers: {
       Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString('base64')}`,
@@ -68,7 +70,12 @@ export async function POST(request: Request) {
       },
     }),
     cache: 'no-store',
-  });
+    signal: AbortSignal.timeout(15_000),
+    });
+  } catch (error) {
+    console.error('Razorpay order API request failed.', error);
+    return NextResponse.json({ error: 'Razorpay could not be reached to create the order. Check gateway status and retry.' }, { status: 502 });
+  }
 
   if (!response.ok) {
     const errText = await response.text().catch(() => '');
