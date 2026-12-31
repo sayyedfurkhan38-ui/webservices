@@ -66,6 +66,8 @@ export async function POST(req: Request) {
   const month = typeof body.month === 'string' ? body.month.trim() : defaultMonth;
   const range = monthRange(month);
   if (!range) return NextResponse.json({ error: 'Provide a valid calendar month in YYYY-MM format.' }, { status: 400, headers });
+  const currentMonthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
+  if (range.end > currentMonthStart) return NextResponse.json({ error: 'Invoices can only be generated for a completed billing month.' }, { status: 400, headers });
 
   const { data: existing, error: existingErr } = await supabase.from('invoices').select('*')
     .eq('user_id', authGate.userId).eq('period_start', range.start).eq('period_end', range.end).maybeSingle();
